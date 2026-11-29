@@ -60,18 +60,13 @@
 
 Не запускай одновременно два SMS-шлюза на одном и том же порту модема.
 
-### 2. Установи SMS Gammu Viewer через HACS (рекомендуется)
+### 2. Установи SMS Gammu Viewer из Marketplace
 
-**SMS Gammu Viewer доступен в стандартном каталоге HACS.** Добавлять пользовательский репозиторий не нужно.
+В **Home Assistant 2026.11 и новее** открой интеграцию кнопкой ниже или найди **SMS Gammu Viewer** в разделе **Настройки → Marketplace**. Нажми **Установить**, чтобы перейти к настройке. При первой установке перезапуск не нужен. После обновления установленной интеграции перезапусти Home Assistant, чтобы применить обновление.
 
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=BrainDeLook&repository=sms-gammu-viewer-ha&category=integration)
+[![Открыть SMS Gammu Viewer в Marketplace Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=BrainDeLook&repository=sms-gammu-viewer-ha&category=integration)
 
-Для установки через поиск HACS:
-
-1. Открой **HACS** в Home Assistant
-2. Найди **SMS Gammu Viewer** через поиск
-3. Открой интеграцию и нажми **Скачать**
-4. Перезапусти Home Assistant
+На более старых версиях Home Assistant найди **SMS Gammu Viewer** в стандартном каталоге **HACS**, нажми **Скачать** и перезапусти Home Assistant. Добавлять пользовательский репозиторий не нужно.
 
 ### Ручная установка интеграции
 

@@ -60,18 +60,13 @@ After installation, an **SMS** tab appears in the sidebar. Messages are stored i
 
 Do not run another SMS gateway against the same modem port at the same time.
 
-### 2. Install SMS Gammu Viewer via HACS (recommended)
+### 2. Install SMS Gammu Viewer from Marketplace
 
-**SMS Gammu Viewer is available in the default HACS catalog.** No custom repository is needed.
+On **Home Assistant 2026.11 or later**, open the integration using the button below, or search for **SMS Gammu Viewer** under **Settings → Marketplace**. Select **Install** to open the setup flow. The first installation does not require a restart. After updating an existing installation, restart Home Assistant to apply the update.
 
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=BrainDeLook&repository=sms-gammu-viewer-ha&category=integration)
+[![Open SMS Gammu Viewer in Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=BrainDeLook&repository=sms-gammu-viewer-ha&category=integration)
 
-To install using HACS search:
-
-1. Open **HACS** in Home Assistant
-2. Search for **SMS Gammu Viewer**
-3. Open the integration and select **Download**
-4. Restart Home Assistant
+On older Home Assistant versions, find **SMS Gammu Viewer** in the default **HACS** catalog, select **Download**, and restart Home Assistant. No custom repository is needed.
 
 ### Manual integration installation
 
