@@ -1340,14 +1340,14 @@ const CSS = `
     .contact-list { position: relative; }
     .contact-scroll-chrome {
       position: absolute; inset: 0 0 auto; background: transparent; pointer-events: none;
-      transform: translateY(calc(0px - var(--collapsed, 0px)));
+      transform: translateY(calc(var(--reveal, 0px) - var(--tools-height, 62px)));
     }
     .folder-tabs { position: relative; top: 0; pointer-events: auto; }
     .contact-items {
-      padding-top: var(--chrome-height, 68px);
-      /* Keep each pane aligned with the shared tabs without changing its scrollTop. */
-      translate: 0 calc(var(--pane-collapse, 0px) - var(--collapsed, 0px));
-      --fade-end: calc(var(--chrome-height, 68px) - var(--pane-collapse, 0px));
+      /* The shared header moves independently of every folder's scrollTop. */
+      --fade-end: var(--tabs-height, 52px);
+      padding-top: var(--fade-end);
+      translate: 0 var(--reveal, 0px);
       --list-mask: linear-gradient(to bottom, transparent calc(var(--fade-end) - 9px),
         black calc(var(--fade-end) + var(--fade-depth, 0px)), black calc(100% - 60px), transparent);
       -webkit-mask-image: var(--list-mask);
@@ -4024,7 +4024,7 @@ class SmsGammuPanel extends HTMLElement {
     if (changed || !this._contacts.length) this._openSwipe = null;
     this._renderContactItems(list, this._activeFolderId);
     if (changed) list.scrollTop = searching ? 0 : this._folderOffsets.get(this._activeFolderId) ?? 0;
-    this._syncListHeader(previous && previous !== this._activeFolderId);
+    this._syncListHeader();
   }
 
   _renderContactItems(list, folderId, preview = false) {
@@ -4240,70 +4240,43 @@ class SmsGammuPanel extends HTMLElement {
     const tools = list.querySelector(".list-tools");
     const search = tools.querySelector(".search");
     const mobile = window.matchMedia("(max-width: 580px)");
-    let toolsHeight = 0;
-    let touching = false;
-    let settleTimer;
-    // Finish a short drag without leaving a clipped search field or status line.
-    const settle = () => {
-      const top = scroller.scrollTop;
-      if (touching || !mobile.matches || search.matches(":focus") || top <= 0 || top >= toolsHeight) return;
-      const target = top >= toolsHeight / 2 ? toolsHeight : 0;
-      scroller.scrollTo({ top: target, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
-    };
-    const syncFade = pane => {
-      const top = Math.max(0, pane.scrollTop);
-      // Keep short lists scrollable when there isn't room to collapse the header.
-      const pinned = !mobile.matches || search.matches(":focus") || pane.scrollHeight - pane.clientHeight < toolsHeight;
-      const collapse = pinned ? 0 : Math.min(toolsHeight, top);
-      pane.style.setProperty("--pane-collapse", collapse + "px");
-      pane.style.setProperty("--fade-depth", Math.min(18, top - collapse) + "px");
-      return collapse;
-    };
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let shownCollapse = 0;
-    let activeCollapse = 0;
-    let previewCollapse = 0;
-    let dragStartCollapse = 0;
+    let toolsHeight = 0;
+    let expanded = false;
+    let reveal = 0;
     let frame = 0;
-    const paintHeader = collapsed => {
-      shownCollapse = collapsed;
-      list.style.setProperty("--collapsed", collapsed + "px");
-      const opacity = toolsHeight ? Math.max(0, 1 - collapsed / (toolsHeight * .85)) : 1;
-      tools.style.setProperty("--tools-opacity", opacity);
-      tools.classList.toggle("collapsed", opacity === 0);
+    let pull = null;
+    const paintHeader = fraction => {
+      reveal = fraction;
+      list.style.setProperty("--reveal", toolsHeight * fraction + "px");
+      tools.style.setProperty("--tools-opacity", fraction);
+      tools.classList.toggle("collapsed", fraction === 0);
     };
-    const transitionHeader = target => {
+    const settleHeader = open => {
+      expanded = open;
       cancelAnimationFrame(frame);
-      const from = shownCollapse;
+      const from = reveal;
+      const target = open ? 1 : 0;
       if (from === target || reducedMotion.matches) {
-        frame = 0;
         paintHeader(target);
         return;
       }
       const start = performance.now();
       const tick = now => {
-        const progress = Math.min(1, Math.max(0, (now - start) / 260));
+        const progress = Math.min(1, Math.max(0, (now - start) / 240));
         paintHeader(target + (from - target) * (1 - progress) ** 3);
-        frame = progress < 1 ? requestAnimationFrame(tick) : 0;
+        if (progress < 1) frame = requestAnimationFrame(tick);
       };
       frame = requestAnimationFrame(tick);
     };
-    this._syncListHeader = (switching = false) => {
-      const collapsed = syncFade(scroller);
-      const moved = activeCollapse !== collapsed;
-      activeCollapse = collapsed;
-      if (!horizontalIntent && !animating) {
-        // Restoring scrollTop also emits a scroll event. Keep the transition
-        // running unless the user actually changes its destination.
-        if (switching) transitionHeader(collapsed);
-        else if (!frame || moved) {
-          cancelAnimationFrame(frame);
-          frame = 0;
-          paintHeader(collapsed);
-        }
-      }
-      clearTimeout(settleTimer);
-      if (!touching && collapsed > 0 && collapsed < toolsHeight) settleTimer = setTimeout(settle, 140);
+    const syncFade = pane => {
+      pane.style.setProperty("--fade-depth", Math.min(18, Math.max(0, pane.scrollTop)) + "px");
+    };
+    let lastTop = 0;
+    this._syncListHeader = () => {
+      // Restoring a folder offset must never toggle search.
+      lastTop = Math.max(0, scroller.scrollTop);
+      syncFade(scroller);
     };
     this._listHeaderObserver?.disconnect();
     this._listHeaderObserver = new ResizeObserver(() => {
@@ -4312,7 +4285,9 @@ class SmsGammuPanel extends HTMLElement {
         this._swipeClose(this._openSwipe);
       }
       toolsHeight = tools.offsetHeight;
-      list.style.setProperty("--chrome-height", header.offsetHeight + "px");
+      list.style.setProperty("--tools-height", toolsHeight + "px");
+      list.style.setProperty("--tabs-height", header.offsetHeight - toolsHeight + "px");
+      paintHeader(reveal);
       this._syncListHeader();
     });
     this._observeListHeader = () => {
@@ -4320,16 +4295,59 @@ class SmsGammuPanel extends HTMLElement {
       this._listHeaderObserver.observe(tools);
     };
     this._observeListHeader();
-    scroller.addEventListener("scroll", () => this._syncListHeader(), { passive: true });
-    scroller.addEventListener("touchstart", () => { touching = true; }, { passive: true });
+    scroller.addEventListener("scroll", () => {
+      if (expanded && mobile.matches && !search.matches(":focus") && !pull?.dragging &&
+          scroller.scrollTop > lastTop && !horizontalIntent && !animating) {
+        settleHeader(false);
+      }
+      this._syncListHeader();
+    }, { passive: true });
+
+    // A downward drag must start at the top. Reaching zero through inertia
+    // or a folder change is not a request to reveal search.
+    scroller.addEventListener("touchstart", event => {
+      if (!mobile.matches || animating || event.touches.length !== 1 || search.matches(":focus")) return;
+      const touch = event.touches[0];
+      if (scroller.scrollTop <= 0 || expanded) {
+        pull = { x: touch.clientX, y: touch.clientY, dragging: false };
+      }
+    }, { passive: true });
+    scroller.addEventListener("touchmove", event => {
+      if (!pull || event.touches.length !== 1) return;
+      const touch = event.touches[0];
+      const dx = touch.clientX - pull.x;
+      const dy = touch.clientY - pull.y;
+      if (!pull.dragging) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 6) return;
+        if (Math.abs(dx) >= Math.abs(dy) || (expanded ? dy >= 0 : dy <= 0)) {
+          pull = null;
+          return;
+        }
+        // Keep native upward scrolling on long lists, including momentum.
+        if (expanded && scroller.scrollHeight > scroller.clientHeight) {
+          pull = null;
+          settleHeader(false);
+          return;
+        }
+        cancelAnimationFrame(frame);
+        pull.dragging = true;
+        pull.from = reveal;
+      }
+      if (event.cancelable) event.preventDefault();
+      paintHeader(Math.max(0, Math.min(1, pull.from + dy / toolsHeight)));
+    }, { passive: false });
     for (const type of ["touchend", "touchcancel"]) {
-      scroller.addEventListener(type, () => {
-        touching = false;
-        this._syncListHeader();
-      }, { passive: true });
+      scroller.addEventListener(type, event => {
+        if (!pull) return;
+        // A short drag can end before the browser delivers its first touchmove.
+        const end = event.changedTouches[0];
+        if (event.cancelable && (pull.dragging || Math.abs(end.clientY - pull.y) > 8)) {
+          event.preventDefault();
+        }
+        if (pull.dragging) settleHeader(type === "touchcancel" ? expanded : reveal >= .5);
+        pull = null;
+      }, { passive: false });
     }
-    search.addEventListener("focus", () => this._syncListHeader());
-    search.addEventListener("blur", () => this._syncListHeader());
 
     const removePreview = () => {
       preview?.remove();
@@ -4352,7 +4370,7 @@ class SmsGammuPanel extends HTMLElement {
       this._renderContactItems(holder, nextId, true);
       currentItems.after(holder);
       holder.scrollTop = this._search.trim() ? 0 : this._folderOffsets.get(nextId) ?? 0;
-      previewCollapse = syncFade(holder);
+      syncFade(holder);
       preview = holder;
       previewFolderId = nextId;
     };
@@ -4381,9 +4399,6 @@ class SmsGammuPanel extends HTMLElement {
         if (ax < 6 && ay < 6) return;
         if (ay >= ax) { reset(); return; }
         horizontalIntent = true;
-        dragStartCollapse = shownCollapse;
-        cancelAnimationFrame(frame);
-        frame = 0;
         list.classList.add("folder-swipe-lock");
       }
       if (event.cancelable) event.preventDefault();
@@ -4398,9 +4413,6 @@ class SmsGammuPanel extends HTMLElement {
       const direction = offsetX < 0 ? -1 : 1;
       preparePreview(direction);
       if (preview) {
-        if (!reducedMotion.matches) {
-          paintHeader(dragStartCollapse + (previewCollapse - dragStartCollapse) * Math.abs(offsetX) / width);
-        }
         preview.style.transition = "none";
         preview.style.transform = `translate3d(${offsetX + (direction < 0 ? width : -width)}px,0,0)`;
       }
@@ -4415,7 +4427,6 @@ class SmsGammuPanel extends HTMLElement {
       const transition = "transform .28s var(--spring)";
       if (cancel || Math.abs(dx) < Math.min(72, Math.max(48, list.clientWidth * 0.14))) {
         animating = true;
-        transitionHeader(activeCollapse);
         currentItems.style.transition = transition;
         currentItems.style.transform = "translate3d(0,0,0)";
         if (preview) {
@@ -4436,7 +4447,6 @@ class SmsGammuPanel extends HTMLElement {
       const current = Math.max(0, tabs.findIndex((tab) => tab.id === this._activeFolderId));
       const next = (current + (dx < 0 ? 1 : -1) + tabs.length) % tabs.length;
       const nextFolder = tabs[next].id;
-      transitionHeader(previewCollapse);
       this._renderFolders(nextFolder);
       animating = true;
       if (currentItems) {
