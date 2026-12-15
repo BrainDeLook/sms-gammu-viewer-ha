@@ -1402,7 +1402,7 @@ const CSS = `
   @media (max-width: 580px) {
     /* Keep the iOS safe area continuous with both mobile headers. */
     :host, .contacts, .chat-header { background: var(--bg); }
-    .list-search { border-bottom: 0; padding-bottom: 3px; }
+    .list-search { border-bottom: 0; padding-bottom: 5px; }
     .search { background: var(--card); pointer-events: auto; }
     .contact-scroll-chrome { will-change: transform; }
     .list-tools.collapsed { visibility: hidden; }
@@ -1413,12 +1413,12 @@ const CSS = `
       .contact-scroll-chrome, .list-tools {
         animation: sms-header-slide auto linear both;
         animation-timeline: --sms-list;
-        animation-range: 0px var(--tools-height, 52px);
+        animation-range: 0px var(--tools-height, 54px);
       }
       .list-tools { animation-name: sms-header-fade; }
       @keyframes sms-header-slide {
         from { transform: translate3d(0,0,0); }
-        to { transform: translate3d(0,calc(-1 * var(--tools-height, 52px)),0); }
+        to { transform: translate3d(0,calc(-1 * var(--tools-height, 54px)),0); }
       }
       @keyframes sms-header-fade {
         from { opacity: 1; visibility: visible; }
@@ -1440,16 +1440,11 @@ const CSS = `
       -webkit-mask-image: var(--list-mask);
       mask-image: var(--list-mask);
     }
-    /* Two native snap areas. The second spans the entire conversation list,
-       so the browser can coast freely anywhere below the header. */
-    #contact-items { scroll-snap-type: y mandatory; }
     .contact-items::before {
       content: ""; display: block; height: var(--tools-height, 0px);
-      scroll-snap-align: start;
     }
     .contact-rows {
       min-height: 100%; padding-top: var(--tabs-height, 52px);
-      scroll-snap-align: start;
     }
     /* Clip sliding rows at the list edge, beyond the rounded card margins. */
     .swipe-wrap { overflow: visible; margin: 0 9px 6px; border-radius: 18px; background: transparent; }
@@ -1666,6 +1661,7 @@ class SmsGammuPanel extends HTMLElement {
 
   disconnectedCallback() {
     clearTimeout(this._dateTimer);
+    this._cancelHeaderSettle?.();
     this._listHeaderObserver?.disconnect();
     this._folderView?.unmount();
     this._folderView = null;
@@ -4464,6 +4460,7 @@ class SmsGammuPanel extends HTMLElement {
       tools.style.opacity = height ? String(1 - hidden / height) : "";
       tools.classList.toggle("collapsed", height > 0 && hidden === height);
     };
+    this._cancelHeaderSettle?.();
     this._listHeaderObserver?.disconnect();
     this._listHeaderObserver = new ResizeObserver(() => {
       if (!header.offsetHeight) return;
@@ -4475,6 +4472,7 @@ class SmsGammuPanel extends HTMLElement {
       const offset = scroller.scrollTop - previous;
       list.style.setProperty("--tabs-height", header.offsetHeight - tools.offsetHeight + "px");
       if (previous !== height) {
+        this._cancelHeaderSettle?.();
         lastHidden = undefined;
         this._toolsHeight = height;
         list.style.setProperty("--tools-height", height + "px");
@@ -4488,6 +4486,74 @@ class SmsGammuPanel extends HTMLElement {
     };
     this._observeListHeader();
     if (!nativeTimeline) scroller.addEventListener("scroll", this._syncListHeader, { passive: true });
+    // Telegram iOS ChatListControllerNode.shouldStopScrolling / contentScrollingEnded:
+    // slow releases inside search stop here, fast gestures keep native inertia.
+    let frame = 0;
+    let idleTimer;
+    let touching = false;
+    let lastY = 0;
+    let lastTime = 0;
+    let velocityY = 0;
+    const cancelSettle = this._cancelHeaderSettle = () => {
+      clearTimeout(idleTimer);
+      if (!frame) return;
+      cancelAnimationFrame(frame);
+      frame = 0;
+      scroller.style.overflowY = "";
+    };
+    const settleSearch = () => {
+      const height = this._toolsHeight;
+      const from = scroller.scrollTop;
+      if (touching || frame || horizontalIntent || animating || from <= 0 || from >= height) return;
+      const target = from < height / 2 ? 0 : height;
+      if (reducedMotion.matches || Math.abs(target - from) < 1) {
+        scroller.scrollTop = target;
+        return;
+      }
+      // Suspend momentum only while completing the remaining half-header at most.
+      scroller.style.overflowY = "hidden";
+      const start = performance.now();
+      const duration = 75 + 90 * Math.abs(target - from) / height;
+      const tick = now => {
+        const t = Math.max(0, Math.min(1, (now - start) / duration));
+        scroller.scrollTop = target + (from - target) * (1 - t) ** 2;
+        if (t < 1) frame = requestAnimationFrame(tick);
+        else cancelSettle();
+      };
+      frame = requestAnimationFrame(tick);
+    };
+    const hasScrollEnd = "onscrollend" in scroller;
+    const waitForIdle = () => {
+      clearTimeout(idleTimer);
+      if (!touching && !frame && scroller.scrollTop > 0 && scroller.scrollTop < this._toolsHeight) {
+        idleTimer = setTimeout(settleSearch, 90);
+      }
+    };
+    scroller.addEventListener("touchstart", event => {
+      cancelSettle();
+      touching = true;
+      lastY = event.touches[0].clientY;
+      lastTime = event.timeStamp;
+      velocityY = 0;
+    }, { passive: true });
+    scroller.addEventListener("touchmove", event => {
+      if (!mobile.matches || event.touches.length !== 1 || horizontalIntent) return;
+      const elapsed = event.timeStamp - lastTime;
+      const y = event.touches[0].clientY;
+      if (elapsed > 0) velocityY = (y - lastY) / elapsed;
+      lastY = y;
+      lastTime = event.timeStamp;
+    }, { passive: true });
+    scroller.addEventListener("touchend", event => {
+      touching = event.touches.length > 0;
+      if (event.timeStamp - lastTime > 80 || Math.abs(velocityY) <= .8) settleSearch();
+      else if (!hasScrollEnd) waitForIdle();
+    }, { passive: true });
+    scroller.addEventListener("touchcancel", () => { touching = false; }, { passive: true });
+    scroller.addEventListener("wheel", cancelSettle, { passive: true });
+    if (hasScrollEnd) scroller.addEventListener("scrollend", settleSearch);
+    else scroller.addEventListener("scroll", waitForIdle, { passive: true });
+
     const removePreview = () => {
       preview?.remove();
       preview = null;
@@ -4500,6 +4566,7 @@ class SmsGammuPanel extends HTMLElement {
       }
     };
     const preparePreview = (direction, requestedId) => {
+      cancelSettle();
       if (previewDirection === direction) return;
       const tabs = this._folderTabDefinitions();
       if (tabs.length < 2) return;
