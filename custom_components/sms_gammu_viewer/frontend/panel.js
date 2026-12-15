@@ -99,7 +99,10 @@ const CSS = `
   @media (max-width: 580px), (pointer: coarse) { .sidebar-resizer { display: none; } }
 
   .contacts-header {
-    padding: 14px 16px 10px;
+    padding: 14px 16px 0;
+  }
+  .list-search {
+    padding: 0 16px 10px;
     border-bottom: 1px solid var(--line);
   }
 
@@ -1328,12 +1331,10 @@ const CSS = `
   .msg-ctx-item.danger { color: var(--danger); }
   @media (max-width: 580px) {
     .contacts { background: var(--bg); }
-    .contacts-header { border-bottom: 0; }
-    .search { background: var(--card); }
-    .status-bar {
-      opacity: var(--status-opacity, 1);
-      transform: translateY(calc(var(--collapsed, 0px) * .5));
-    }
+    .list-search { border-bottom: 0; }
+    .search { background: var(--card); pointer-events: auto; }
+    .list-tools { opacity: var(--tools-opacity, 1); }
+    .list-tools.collapsed { visibility: hidden; }
     .search, .send-input { font-size: 16px; }
     .contact-list { position: relative; }
     .contact-scroll-chrome {
@@ -2701,11 +2702,9 @@ class SmsGammuPanel extends HTMLElement {
     const messagesArea = this.shadowRoot.getElementById("messages-area");
     const statusMain   = this.shadowRoot.getElementById("status-main");
     const chatHeader   = this.shadowRoot.getElementById("chat-header");
-    const searchBox    = this.shadowRoot.querySelector(".search");
 
     if (isOverlay) {
       if (contactList)  contactList.style.display = "none";
-      if (searchBox)    searchBox.style.display = "none";
       if (messagesArea) messagesArea.style.display = "none";
       if (statusMain)   statusMain.style.display = "";
       const sendBarEl = this.shadowRoot.getElementById("send-bar");
@@ -2735,7 +2734,6 @@ class SmsGammuPanel extends HTMLElement {
       }
     } else {
       if (contactList)  contactList.style.display = "";
-      if (searchBox)    searchBox.style.display = "";
       if (messagesArea) messagesArea.style.display = "";
       if (statusMain)   statusMain.style.display = "none";
       if (chatHeader)   chatHeader.style.display = "";
@@ -3585,11 +3583,13 @@ class SmsGammuPanel extends HTMLElement {
                 </svg>
               </button>
             </div>
-            <input class="search" id="search" type="text" />
           </div>
           <div class="contact-list" id="contact-list">
             <div class="contact-scroll-chrome">
-              <div class="status-bar" id="status-bar">${this._t("loading_status")}</div>
+              <div class="list-tools">
+                <div class="list-search"><input class="search" id="search" type="text" /></div>
+                <div class="status-bar" id="status-bar">${this._t("loading_status")}</div>
+              </div>
               <div class="folder-tabs" id="folder-tabs"></div>
             </div>
             <div class="folder-viewport">
@@ -4234,18 +4234,35 @@ class SmsGammuPanel extends HTMLElement {
     let previewFolderId = null;
     const scroller = list.querySelector("#contact-items");
     const header = list.querySelector(".contact-scroll-chrome");
-    const status = list.querySelector("#status-bar");
-    let statusHeight = 0;
+    const tools = list.querySelector(".list-tools");
+    const search = tools.querySelector(".search");
+    const mobile = window.matchMedia("(max-width: 580px)");
+    let toolsHeight = 0;
+    let touching = false;
+    let settleTimer;
+    // Finish a short drag without leaving a clipped search field or status line.
+    const settle = () => {
+      const top = scroller.scrollTop;
+      if (touching || !mobile.matches || search.matches(":focus") || top <= 0 || top >= toolsHeight) return;
+      const target = top >= toolsHeight / 2 ? toolsHeight : 0;
+      scroller.scrollTo({ top: target, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+    };
     const syncFade = pane => {
       const top = Math.max(0, pane.scrollTop);
-      const collapse = Math.min(statusHeight, top);
+      // Keep short lists scrollable when there isn't room to collapse the header.
+      const pinned = !mobile.matches || search.matches(":focus") || pane.scrollHeight - pane.clientHeight < toolsHeight;
+      const collapse = pinned ? 0 : Math.min(toolsHeight, top);
       pane.style.setProperty("--fade-depth", Math.min(18, top - collapse) + "px");
       return collapse;
     };
     this._syncListHeader = () => {
       const collapsed = syncFade(scroller);
       list.style.setProperty("--collapsed", collapsed + "px");
-      status.style.setProperty("--status-opacity", statusHeight ? 1 - collapsed / statusHeight : 1);
+      const opacity = toolsHeight ? Math.max(0, 1 - collapsed / (toolsHeight * .85)) : 1;
+      tools.style.setProperty("--tools-opacity", opacity);
+      tools.classList.toggle("collapsed", opacity === 0);
+      clearTimeout(settleTimer);
+      if (!touching && collapsed > 0 && collapsed < toolsHeight) settleTimer = setTimeout(settle, 140);
     };
     this._listHeaderObserver?.disconnect();
     this._listHeaderObserver = new ResizeObserver(() => {
@@ -4253,16 +4270,25 @@ class SmsGammuPanel extends HTMLElement {
       if (this._openSwipe && !this._openSwipe.querySelector(".swipe-actions-left").offsetWidth) {
         this._swipeClose(this._openSwipe);
       }
-      statusHeight = status.offsetHeight;
+      toolsHeight = tools.offsetHeight;
       list.style.setProperty("--chrome-height", header.offsetHeight + "px");
       this._syncListHeader();
     });
     this._observeListHeader = () => {
       this._listHeaderObserver.observe(header);
-      this._listHeaderObserver.observe(status);
+      this._listHeaderObserver.observe(tools);
     };
     this._observeListHeader();
     scroller.addEventListener("scroll", this._syncListHeader, { passive: true });
+    scroller.addEventListener("touchstart", () => { touching = true; }, { passive: true });
+    for (const type of ["touchend", "touchcancel"]) {
+      scroller.addEventListener(type, () => {
+        touching = false;
+        this._syncListHeader();
+      }, { passive: true });
+    }
+    search.addEventListener("focus", this._syncListHeader);
+    search.addEventListener("blur", this._syncListHeader);
 
     const removePreview = () => {
       preview?.remove();
@@ -4295,7 +4321,7 @@ class SmsGammuPanel extends HTMLElement {
     };
     const begin = (x, y, target) => {
       if (animating || tracking) return;
-      if (this._openSwipe || target.closest(".folder-tabs") || this._folderTabDefinitions().length < 2) return;
+      if (this._openSwipe || target.closest(".folder-tabs, .list-search") || this._folderTabDefinitions().length < 2) return;
       const row = target.closest(".swipe-wrap");
       if (row && this._isChatSwipeEdge(row, x)) return;
       startX = x; startY = y;
