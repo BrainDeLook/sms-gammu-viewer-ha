@@ -195,8 +195,8 @@ const CSS = `
     overflow-x: hidden;
     overflow-anchor: none;
     overflow-y: auto;
-    /* Keep pull-to-refresh and rubber-band overscroll inside the SMS panel. */
-    overscroll-behavior-y: contain;
+    /* Only the search header should move past the top edge. */
+    overscroll-behavior-y: none;
     touch-action: pan-y;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
@@ -4470,15 +4470,18 @@ class SmsGammuPanel extends HTMLElement {
     };
     this._observeListHeader();
     scroller.addEventListener("scroll", () => {
-      if (expanded && mobile.matches && !search.matches(":focus") && !pull?.dragging &&
-          scroller.scrollTop > lastTop && !horizontalIntent && !animating) {
-        settleHeader(false);
+      if (mobile.matches && !search.matches(":focus") && !pull?.dragging &&
+          !horizontalIntent && !animating) {
+        const top = scroller.scrollTop;
+        // Native scrolling can reach the edge during the drag or its momentum.
+        // Folder restoration already synchronizes lastTop before this event.
+        if (!expanded && lastTop > 0 && top <= 0) settleHeader(true);
+        else if (expanded && top > lastTop) settleHeader(false);
       }
       this._syncListHeader();
     }, { passive: true });
 
-    // A downward drag must start at the top. Reaching zero through inertia
-    // or a folder change is not a request to reveal search.
+    // A gesture starting at the edge controls the reveal directly.
     scroller.addEventListener("touchstart", event => {
       if (!mobile.matches || animating || event.touches.length !== 1 || search.matches(":focus")) return;
       const touch = event.touches[0];
