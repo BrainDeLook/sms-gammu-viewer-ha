@@ -4481,14 +4481,71 @@ class SmsGammuPanel extends HTMLElement {
     };
     this._observeListHeader();
     if (!nativeTimeline) scroller.addEventListener("scroll", this._syncListHeader, { passive: true });
-    scroller.addEventListener("scrollend", () => {
+    // Keep native momentum on long lists. Only finish a partially exposed header.
+    let snapFrame = 0;
+    let touchY = 0;
+    let touchTime = 0;
+    let speedY = 0;
+    let touching = false;
+    const stopSnap = () => {
+      cancelAnimationFrame(snapFrame);
+      snapFrame = 0;
+      speedY = 0;
+    };
+    const finishHeader = () => {
       const height = this._toolsHeight;
-      const top = scroller.scrollTop;
-      if (top <= 0 || top >= height || horizontalIntent || animating) return;
-      scroller.scrollTo({
-        top: top < height / 2 || search.matches(":focus") ? 0 : height,
-        behavior: reducedMotion.matches ? "instant" : "smooth",
-      });
+      const from = scroller.scrollTop;
+      if (touching || snapFrame || from <= 0 || from >= height || horizontalIntent || animating) return;
+      const flick = Math.abs(speedY) >= .45;
+      const open = search.matches(":focus") || (flick ? speedY > 0 : from < height / 2);
+      const target = open ? 0 : height;
+      const distance = target - from;
+      const duration = flick ? Math.min(80, Math.abs(distance / speedY)) : 65 + 60 * Math.abs(distance) / height;
+      speedY = 0;
+      if (reducedMotion.matches || duration < 17 || Math.abs(distance) < 1) {
+        scroller.scrollTop = target;
+        return;
+      }
+      const start = performance.now();
+      const tick = now => {
+        const progress = Math.min(1, Math.max(0, (now - start) / duration));
+        // The compositor may already have advanced past this frame after release.
+        const next = target - distance * (1 - progress) ** 2;
+        const current = scroller.scrollTop;
+        if (open ? current > next : current < next) scroller.scrollTop = next;
+        const reached = open ? current <= 0 : current >= target;
+        snapFrame = progress < 1 && !reached ? requestAnimationFrame(tick) : 0;
+      };
+      snapFrame = requestAnimationFrame(tick);
+    };
+    scroller.addEventListener("touchstart", event => {
+      stopSnap();
+      touching = true;
+      touchY = event.touches[0].clientY;
+      touchTime = event.timeStamp;
+    }, { passive: true });
+    scroller.addEventListener("touchmove", event => {
+      if (!mobile.matches || event.touches.length !== 1 || horizontalIntent) return;
+      const y = event.touches[0].clientY;
+      const elapsed = event.timeStamp - touchTime;
+      if (elapsed > 0) speedY = (y - touchY) / elapsed;
+      touchY = y;
+      touchTime = event.timeStamp;
+    }, { passive: true });
+    scroller.addEventListener("touchend", event => {
+      touching = event.touches.length > 0;
+      if (event.timeStamp - touchTime > 70) speedY = 0;
+      if (speedY <= -.45 && scroller.scrollHeight - scroller.clientHeight > this._toolsHeight + 1) return;
+      finishHeader();
+    }, { passive: true });
+    scroller.addEventListener("touchcancel", () => {
+      touching = false;
+      stopSnap();
+    }, { passive: true });
+    scroller.addEventListener("wheel", stopSnap, { passive: true });
+    scroller.addEventListener("scrollend", () => {
+      if (performance.now() - touchTime > 110) speedY = 0;
+      finishHeader();
     });
 
     const removePreview = () => {
@@ -4584,6 +4641,7 @@ class SmsGammuPanel extends HTMLElement {
       if (preview) preview.style.transform = `translate3d(${offsetX - direction * swipeWidth}px,0,0)`;
     };
     const settleFolder = async (commit, dx, speed) => {
+      stopSnap();
       const currentFolder = this._activeFolderId;
       animating = true;
       const endX = commit ? previewDirection * swipeWidth : 0;
