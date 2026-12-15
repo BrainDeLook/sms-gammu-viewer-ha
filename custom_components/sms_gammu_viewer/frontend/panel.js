@@ -102,6 +102,7 @@ const CSS = `
     padding: 14px 16px 0;
   }
   .list-search {
+    position: relative;
     padding: 0 16px 10px;
     border-bottom: 1px solid var(--line);
   }
@@ -142,6 +143,15 @@ const CSS = `
     transition: border-color .2s;
   }
   .search:focus { border-color: var(--accent); }
+  .search:not(:placeholder-shown) { padding-inline-end: 40px; }
+  .search:placeholder-shown + .search-clear { display: none; }
+  .search-clear {
+    position: absolute; inset-inline-end: 16px; top: 0; bottom: 10px; width: 38px;
+    display: grid; place-items: center; border: 0; border-radius: 18px;
+    background: transparent; color: var(--sub); cursor: pointer; pointer-events: auto;
+  }
+  .search-clear:is(:hover, :focus-visible) { color: var(--accent); }
+  .search-clear:active svg { transform: scale(.9); }
 
   .status-bar {
     padding: 4px 16px 8px;
@@ -1453,6 +1463,7 @@ class SmsGammuPanel extends HTMLElement {
     // Обновляем динамические атрибуты после смены языка
     const search = this.shadowRoot?.getElementById("search");
     if (search) search.placeholder = this._t("search");
+    this.shadowRoot.querySelector(".search-clear")?.setAttribute("aria-label", this._t("clear"));
     const sendInput = this.shadowRoot?.getElementById("send-input");
     if (sendInput) sendInput.placeholder = this._t("send_placeholder");
     const titleEl = this.shadowRoot?.getElementById("chat-title");
@@ -3589,7 +3600,15 @@ class SmsGammuPanel extends HTMLElement {
           <div class="contact-list" id="contact-list">
             <div class="contact-scroll-chrome">
               <div class="list-tools">
-                <div class="list-search"><input class="search" id="search" type="text" /></div>
+                <div class="list-search">
+                  <input class="search" id="search" type="text" placeholder="${this._esc(this._t("search"))}" />
+                  <button class="search-clear" type="button" aria-label="${this._esc(this._t("clear"))}">
+                    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                      <circle cx="12" cy="12" r="11" fill="currentColor" opacity=".2"/>
+                      <path d="M8 8l8 8M16 8l-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                  </button>
+                </div>
                 <div class="status-bar" id="status-bar">${this._t("loading_status")}</div>
               </div>
               <div class="folder-tabs" id="folder-tabs"></div>
@@ -3873,8 +3892,16 @@ class SmsGammuPanel extends HTMLElement {
     this.shadowRoot.getElementById("send-btn").addEventListener("click", () => this._sendSms());
 
     this._resizeCleanup = installSidebarResize(this.shadowRoot.getElementById("root"), this.shadowRoot.getElementById("sidebar-resizer"));
-    this.shadowRoot.getElementById("search").addEventListener("input", (e) => {
-      this._search = e.target.value;
+    const search = this.shadowRoot.getElementById("search");
+    const clearSearch = this.shadowRoot.querySelector(".search-clear");
+    clearSearch.addEventListener("pointerdown", event => event.preventDefault());
+    clearSearch.addEventListener("click", () => {
+      search.value = "";
+      search.focus({ preventScroll: true });
+      search.dispatchEvent(new Event("input"));
+    });
+    search.addEventListener("input", () => {
+      this._search = search.value;
       this._renderContacts();
     });
     this._initFolderSwipe();
