@@ -1328,7 +1328,12 @@ const CSS = `
   .msg-ctx-item.danger { color: var(--danger); }
   @media (max-width: 580px) {
     .contacts { background: var(--bg); }
-    .contacts-header, .status-bar { background: var(--card); }
+    .contacts-header { border-bottom: 0; }
+    .search { background: var(--card); }
+    .status-bar {
+      opacity: var(--status-opacity, 1);
+      transform: translateY(calc(var(--collapsed, 0px) * .5));
+    }
     .search, .send-input { font-size: 16px; }
     .contact-list { position: relative; }
     .contact-scroll-chrome {
@@ -4238,7 +4243,9 @@ class SmsGammuPanel extends HTMLElement {
       return collapse;
     };
     this._syncListHeader = () => {
-      list.style.setProperty("--collapsed", syncFade(scroller) + "px");
+      const collapsed = syncFade(scroller);
+      list.style.setProperty("--collapsed", collapsed + "px");
+      status.style.setProperty("--status-opacity", statusHeight ? 1 - collapsed / statusHeight : 1);
     };
     this._listHeaderObserver?.disconnect();
     this._listHeaderObserver = new ResizeObserver(() => {
