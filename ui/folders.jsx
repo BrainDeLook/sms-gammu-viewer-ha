@@ -43,8 +43,10 @@ function FolderTabs({ panel, tabs, active }) {
     if (!button) return;
     const left = button.offsetLeft;
     const right = left + button.offsetWidth;
-    if (left < node.scrollLeft) node.scrollLeft = left;
-    else if (right > node.scrollLeft + node.clientWidth) node.scrollLeft = right - node.clientWidth;
+    const target = Math.max(right - node.clientWidth, Math.min(left, node.scrollLeft));
+    if (target !== node.scrollLeft) {
+      node.scrollTo({ left: target, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+    }
   }, [active]);
   function edit(id) {
     if (id === "all") return;
@@ -78,8 +80,7 @@ function FolderTabs({ panel, tabs, active }) {
         onDoubleClick={() => edit(id)}
         onClick={() => {
           if (held.current === id) return;
-          panel._activeFolderId = id;
-          panel._renderContacts();
+          panel._selectFolder(id);
         }}>{icon ? icon + " " : ""}{name}</button>)}
       <button className="folder-tab add" id="folder-add" title={panel._t("new_folder")} onClick={() => panel._openFolderEditor()}>＋</button>
     </div>

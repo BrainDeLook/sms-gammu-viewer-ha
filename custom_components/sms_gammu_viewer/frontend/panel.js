@@ -3,7 +3,7 @@
  * i18n: add your language by creating locales/{code}.js and a PR
  */
 
-import { mountFolders } from "./folders.mjs";
+import { mountFolders } from "./folders.mjs?v=2";
 import { linkifyMessage } from "./message_links.mjs";
 import { installSidebarResize } from "./sidebar_resize.mjs";
 import { signalPercent } from "./signal_percent.mjs";
@@ -4133,17 +4133,19 @@ class SmsGammuPanel extends HTMLElement {
       let pressX = 0;
       let pressY = 0;
       const cancelLongPress = () => {
+        if (this._cancelChatPress === cancelLongPress) this._cancelChatPress = null;
         if (longPressTimer) clearTimeout(longPressTimer);
         longPressTimer = null;
         el.classList.remove("long-press-pending");
       };
       el.addEventListener("pointerdown", (event) => {
         if (event.pointerType === "mouse" || event.button !== 0) return;
+        this._cancelChatPress?.();
+        this._cancelChatPress = cancelLongPress;
         pressX = event.clientX; pressY = event.clientY;
         el.classList.add("long-press-pending");
         longPressTimer = setTimeout(() => {
-          longPressTimer = null;
-          el.classList.remove("long-press-pending");
+          cancelLongPress();
           // Remove a range that a mobile browser may have created just before
           // the timer fired.  The menu itself remains fully interactive.
           window.getSelection?.()?.removeAllRanges?.();
@@ -4266,6 +4268,11 @@ class SmsGammuPanel extends HTMLElement {
     let previewSource = null;
     let previewDirection = 0;
     let swipeWidth = 0;
+    let lastMove = 0;
+    let velocity = 0;
+    let indicator = null;
+    let pendingFolder = null;
+    let slides = [];
     const scroller = list.querySelector("#contact-items");
     const header = list.querySelector(".contact-scroll-chrome");
     const viewport = list.querySelector(".folder-viewport");
@@ -4390,15 +4397,36 @@ class SmsGammuPanel extends HTMLElement {
       previewFolderId = null;
       previewSource = null;
       previewDirection = 0;
+      if (indicator) {
+        indicator.node.style.transition = "";
+        indicator = null;
+      }
     };
-    const preparePreview = direction => {
+    const preparePreview = (direction, requestedId) => {
       if (previewDirection === direction) return;
       const tabs = this._folderTabDefinitions();
       if (tabs.length < 2) return;
       const current = Math.max(0, tabs.findIndex((tab) => tab.id === this._activeFolderId));
-      const nextId = tabs[(current + (direction < 0 ? 1 : -1) + tabs.length) % tabs.length]?.id;
+      const nextId = requestedId ?? tabs[(current + (direction < 0 ? 1 : -1) + tabs.length) % tabs.length]?.id;
       if (!nextId) return;
       removePreview();
+      // Measure the rail once per destination, outside the per-frame drag updates.
+      const rail = header.querySelector(".folder-tab-scroll");
+      const from = rail?.querySelector(".active");
+      const to = rail?.querySelector(`[data-folder-id="${window.CSS.escape(nextId)}"]`);
+      if (from && to && !reducedMotion.matches) {
+        const node = rail.querySelector(".glass-lens");
+        const x = from.offsetLeft, width = from.offsetWidth;
+        const deltaX = to.offsetLeft - x, deltaWidth = to.offsetWidth - width;
+        node.style.transition = "none";
+        indicator = {
+          node,
+          at: progress => ({
+            transform: `translateX(${x + deltaX * progress}px)`,
+            width: `${width + deltaWidth * progress}px`,
+          }),
+        };
+      }
       const holder = document.createElement("div");
       holder.className = "contact-items folder-swipe-preview";
       holder.inert = true;
@@ -4424,7 +4452,8 @@ class SmsGammuPanel extends HTMLElement {
       tracking = true;
       horizontalIntent = false;
       offsetX = 0;
-
+      velocity = 0;
+      lastMove = performance.now();
     };
     const move = (x, y, event) => {
       if (!tracking || animating) return;
@@ -4436,6 +4465,7 @@ class SmsGammuPanel extends HTMLElement {
         if (ax < 6 && ay < 6) return;
         if (ay >= ax) { reset(); return; }
         horizontalIntent = true;
+        this._cancelChatPress?.();
         swipeWidth = list.clientWidth;
         list.classList.add("folder-swipe-lock");
       }
@@ -4443,38 +4473,43 @@ class SmsGammuPanel extends HTMLElement {
       event.stopPropagation();
       const nextX = Math.max(-swipeWidth, Math.min(swipeWidth, dx));
       if (offsetX === nextX) return;
+      const now = performance.now();
+      const dt = now - lastMove;
+      if (dt > 0) velocity = velocity * .35 + (nextX - offsetX) / dt * .65;
+      lastMove = now;
       offsetX = nextX;
       const direction = offsetX < 0 ? -1 : 1;
       preparePreview(direction);
+      if (indicator) Object.assign(indicator.node.style, indicator.at(Math.abs(offsetX) / swipeWidth));
       scroller.style.transform = `translate3d(${offsetX}px,0,0)`;
       if (preview) preview.style.transform = `translate3d(${offsetX - direction * swipeWidth}px,0,0)`;
     };
-    const finish = async (cancel = false) => {
-      if (!tracking) return;
-      const dx = offsetX;
-      const intent = horizontalIntent;
-      reset();
-      if (!intent) return;
+    const settleFolder = async (commit, dx, speed) => {
       const currentFolder = this._activeFolderId;
-      const commit = !cancel && preview && Math.abs(dx) >= Math.min(72, Math.max(48, swipeWidth * .14));
-      if (commit) this._renderFolders(previewFolderId);
       animating = true;
       const endX = commit ? previewDirection * swipeWidth : 0;
       const remaining = Math.abs(endX - dx) / swipeWidth;
-      const timing = {
-        duration: reducedMotion.matches ? 0 : 110 + 150 * remaining,
-        easing: "cubic-bezier(.22,.85,.32,1.04)",
-      };
+      // Preserve the release velocity, then decelerate without overshooting the edge.
+      const duration = reducedMotion.matches || remaining === 0 ? 0 :
+        Math.max(130, Math.round(160 + 190 * remaining - Math.min(90, Math.abs(speed) * 55)));
+      const slope = Math.max(0, Math.min(.85, speed * duration * .25 / (endX - dx || 1)));
+      const timing = { duration, easing: `cubic-bezier(.25,${Math.max(.32, slope)},.28,1)` };
       const slide = (pane, x) => {
         const from = pane.style.transform;
         const to = `translate3d(${x}px,0,0)`;
         pane.style.transform = to;
-        return pane.animate([{ transform: from }, { transform: to }], timing).finished;
+        return pane.animate([{ transform: from }, { transform: to }], timing);
       };
-      const slides = [slide(scroller, endX)];
-      if (preview) slides.push(slide(preview, endX - previewDirection * swipeWidth));
-      await Promise.allSettled(slides);
-
+      slides = [slide(scroller, endX), slide(preview, endX - previewDirection * swipeWidth)];
+      if (indicator) {
+        const from = indicator.at(Math.abs(dx) / swipeWidth);
+        const to = indicator.at(commit ? 1 : 0);
+        Object.assign(indicator.node.style, to);
+        slides.push(indicator.node.animate([from, to], timing));
+      }
+      if (commit) this._renderFolders(previewFolderId);
+      await Promise.allSettled(slides.map(animation => animation.finished));
+      slides = [];
       scroller.style.transform = "";
       if (commit && this._activeFolderId === currentFolder) {
         this._activeFolderId = previewFolderId;
@@ -4494,6 +4529,45 @@ class SmsGammuPanel extends HTMLElement {
       removePreview();
       animating = false;
       this._syncListHeader();
+      if (pendingFolder !== null) {
+        const next = pendingFolder;
+        pendingFolder = null;
+        this._selectFolder(next);
+      }
+    };
+    const finish = (cancel = false) => {
+      if (!tracking) return;
+      const dx = offsetX;
+      const intent = horizontalIntent;
+      reset();
+      if (!intent || !preview) return;
+      const speed = performance.now() - lastMove > 90 ? 0 : velocity;
+      const projected = Math.abs(dx) + speed * Math.sign(dx) * 90;
+      const commit = !cancel && Math.abs(dx) >= 16 && projected >= Math.min(90, swipeWidth * .22);
+      settleFolder(commit, dx, speed);
+    };
+    this._selectFolder = id => {
+      if (animating) {
+        pendingFolder = id;
+        for (const animation of slides) animation.finish();
+        return;
+      }
+      if (tracking || id === this._activeFolderId) return;
+      const tabs = this._folderTabDefinitions();
+      const from = tabs.findIndex(tab => tab.id === this._activeFolderId);
+      const to = tabs.findIndex(tab => tab.id === id);
+      if (to < 0) return;
+      swipeWidth = list.clientWidth;
+      if (reducedMotion.matches || !swipeWidth) {
+        this._activeFolderId = id;
+        this._renderContacts();
+        return;
+      }
+      const direction = to > from ? -1 : 1;
+      preparePreview(direction, id);
+      scroller.style.transform = "translate3d(0,0,0)";
+      preview.style.transform = `translate3d(${-direction * swipeWidth}px,0,0)`;
+      settleFolder(true, 0, 0);
     };
     list.addEventListener("pointerdown", (event) => {
       if (event.pointerType === "mouse" || event.button !== 0) return;
