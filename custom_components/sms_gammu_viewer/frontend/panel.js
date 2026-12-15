@@ -1362,7 +1362,8 @@ const CSS = `
       -webkit-mask-image: var(--list-mask);
       mask-image: var(--list-mask);
     }
-    .swipe-wrap { margin: 0 9px 6px; border-radius: 18px; background: transparent; }
+    /* Clip sliding rows at the list edge, beyond the rounded card margins. */
+    .swipe-wrap { overflow: visible; margin: 0 9px 6px; border-radius: 18px; background: transparent; }
     .swipe-inner.contact-item { border-radius: inherit; padding: 11px 12px; }
   }
   @media (prefers-reduced-motion: reduce) {
