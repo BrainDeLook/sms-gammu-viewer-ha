@@ -11,7 +11,7 @@ test('mobile search follows native scroll in both directions and keeps folder of
     addEventListener(key, fn) { events[key] = fn; },
   };
   const tools = {
-    offsetHeight: 60, style: {}, classList: { toggle() {} },
+    offsetHeight: 54, style: {}, classList: { toggle() {} },
   };
   const nodes = {
     '#contact-items': scroller, '.list-tools': tools,
@@ -21,7 +21,7 @@ test('mobile search follows native scroll in both directions and keeps folder of
   const method = source.slice(source.indexOf('  _initFolderSwipe() {'), source.indexOf('  _folderTabDefinitions() {'));
   const Panel = vm.runInNewContext(`(class { ${method} })`, {
     clearTimeout,
-    window: { matchMedia: () => ({ matches: true }), addEventListener() {} },
+    window: { CSS: { supports: () => true }, matchMedia: () => ({ matches: true }), addEventListener() {} },
     ResizeObserver: class { constructor(fn) { this.observe = fn; } },
   });
   const panel = new Panel();
@@ -30,22 +30,23 @@ test('mobile search follows native scroll in both directions and keeps folder of
   panel._folderOffsets = new Map([['deep', 120]]);
   panel._search = '';
   panel._initFolderSwipe();
-  assert.equal(scroller.scrollTop, 60);
-  assert.equal(panel._folderScrollTop('empty'), 60);
-  assert.equal(panel._folderScrollTop('deep'), 180);
-  for (const [top, opacity] of [[180, 0], [60, 0], [45, .25], [30, .5], [45, .25], [15, .75], [0, 1]]) {
+  assert.equal(scroller.scrollTop, 54);
+  assert.equal(panel._folderScrollTop('empty'), 54);
+  assert.equal(panel._folderScrollTop('deep'), 174);
+  for (const top of [0, 27, 53, 54, 55, 500, 1100, 2000, 1100, 500, 54, 27, 0, -5]) {
     scroller.scrollTop = top;
     events.scroll();
-    assert.equal(Number(tools.style.opacity), opacity);
-    assert.equal(nodes['.contact-scroll-chrome'].style.transform, `translate3d(0,${-Math.min(60, top)}px,0)`);
+    const hidden = Math.max(0, Math.min(54, top));
+    assert.equal(Number(tools.style.opacity), 1 - hidden / 54);
+    assert.equal(nodes['.contact-scroll-chrome'].style.transform, `translate3d(0,${-hidden}px,0)`);
   }
   assert.equal(panel._folderScrollTop('empty'), 0);
   scroller.scrollTop = panel._folderScrollTop('deep');
   panel._syncListHeader();
   assert.equal(tools.style.opacity, '0');
-  assert.equal(panel._folderScrollTop('empty'), 60);
-  // The threshold follows actual header height, including theme-dependent sizes.
-  for (const [top, target] of [[0, 0], [29, 0], [30, 60], [31, 60], [60, 60], [400, 400]]) {
+  assert.equal(panel._folderScrollTop('empty'), 54);
+  // Only a partially visible header settles, with the midpoint closing it.
+  for (const [top, target] of [[0, 0], [26, 0], [27, 54], [28, 54], [54, 54], [55, 55], [400, 400]]) {
     scroller.scrollTop = top;
     events.scrollend();
     assert.equal(scroller.scrollTop, target);

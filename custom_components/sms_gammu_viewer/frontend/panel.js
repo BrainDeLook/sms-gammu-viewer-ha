@@ -1403,33 +1403,16 @@ const CSS = `
     /* Keep the iOS safe area continuous with both mobile headers. */
     :host, .contacts, .chat-header { background: var(--bg); }
     .list-search { border-bottom: 0; padding-bottom: 5px; }
-    .search { background: var(--card); pointer-events: auto; }
+    .search { height: 32px; background: var(--card); pointer-events: auto; }
     .contact-scroll-chrome { will-change: transform; }
     .list-tools.collapsed { visibility: hidden; }
-    /* Keep search and tabs on the same scroll timeline as the first row. */
-    @supports (timeline-scope: --sms-list) and (animation-range: 0px 60px) and (animation-timeline: --sms-list) {
-      .contact-list { timeline-scope: --sms-list; }
-      #contact-items { scroll-timeline: --sms-list block; }
-      .contact-scroll-chrome, .list-tools {
-        animation: sms-header-slide auto linear both;
-        animation-timeline: --sms-list;
-        animation-range: 0px var(--tools-height, 54px);
-      }
-      .list-tools { animation-name: sms-header-fade; }
-      @keyframes sms-header-slide {
-        from { transform: translate3d(0,0,0); }
-        to { transform: translate3d(0,calc(-1 * var(--tools-height, 54px)),0); }
-      }
-      @keyframes sms-header-fade {
-        from { opacity: 1; visibility: visible; }
-        to { opacity: 0; visibility: hidden; }
-      }
-    }
+    .list-tools { height: var(--tools-height); }
+    .search-clear { bottom: 5px; }
     .search, .send-input { font-size: 16px; }
-    .contact-list { position: relative; }
+    .contact-list { position: relative; --tools-height: 54px; }
     .contact-scroll-chrome {
       position: absolute; inset: 0 0 auto; background: transparent; pointer-events: none;
-      transform: translateY(-62px);
+      transform: translateY(calc(-1 * var(--tools-height)));
     }
     .folder-tabs { position: relative; top: 0; pointer-events: auto; }
     .contact-items {
@@ -1441,7 +1424,7 @@ const CSS = `
       mask-image: var(--list-mask);
     }
     .contact-items::before {
-      content: ""; display: block; height: var(--tools-height, 0px);
+      content: ""; display: block; height: var(--tools-height);
     }
     .contact-rows {
       min-height: 100%; padding-top: var(--tabs-height, 52px);
@@ -4441,17 +4424,13 @@ class SmsGammuPanel extends HTMLElement {
     const rows = scroller.querySelector(".contact-rows");
     const mobile = window.matchMedia("(max-width: 580px)");
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const nativeTimeline = window.CSS?.supports(
-      "(timeline-scope: --sms-list) and (animation-range: 0px 60px) and (animation-timeline: --sms-list)"
-    );
     this._folderScrollTop = id => {
       const offset = this._search.trim() ? 0 : this._folderOffsets.get(id) ?? 0;
       return offset ? this._toolsHeight + offset : Math.min(this._toolsHeight, Math.max(0, scroller.scrollTop));
     };
-    // Only older WebViews need JS to move the header.
+    // Use only the first header-height of travel, independent of total scroll range.
     let lastHidden;
     this._syncListHeader = () => {
-      if (nativeTimeline) return;
       const height = this._toolsHeight;
       const hidden = Math.max(0, Math.min(height, scroller.scrollTop));
       if (lastHidden === hidden) return;
@@ -4475,7 +4454,6 @@ class SmsGammuPanel extends HTMLElement {
         this._cancelHeaderSettle?.();
         lastHidden = undefined;
         this._toolsHeight = height;
-        list.style.setProperty("--tools-height", height + "px");
         scroller.scrollTop = offset < 0 ? height * (1 + offset / previous) : height + offset;
       }
       this._syncListHeader();
@@ -4485,7 +4463,7 @@ class SmsGammuPanel extends HTMLElement {
       this._listHeaderObserver.observe(tools);
     };
     this._observeListHeader();
-    if (!nativeTimeline) scroller.addEventListener("scroll", this._syncListHeader, { passive: true });
+    scroller.addEventListener("scroll", this._syncListHeader, { passive: true });
     // Telegram iOS ChatListControllerNode.shouldStopScrolling / contentScrollingEnded:
     // slow releases inside search stop here, fast gestures keep native inertia.
     let frame = 0;
