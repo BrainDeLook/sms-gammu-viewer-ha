@@ -233,7 +233,7 @@ const CSS = `
   .swipe-btn.pin { --action-color: var(--success-color, #388e3c); }
   .swipe-btn.mute { --action-color: var(--sub); }
   .swipe-btn.swipe-del { --action-color: var(--danger); }
-  .swipe-inner { position: relative; z-index: 2; background-color: var(--card) !important; will-change: transform; }
+  .swipe-inner { position: relative; z-index: 2; background-color: var(--card) !important; }
   /* A long press opens the chat-folder menu.  Keep the browser from starting
      its native text-selection gesture while the press is pending. */
   .swipe-inner.long-press-pending,
@@ -1334,20 +1334,19 @@ const CSS = `
     :host, .contacts, .chat-header { background: var(--bg); }
     .list-search { border-bottom: 0; }
     .search { background: var(--card); pointer-events: auto; }
-    .list-tools { opacity: var(--tools-opacity, 1); }
+    .contact-scroll-chrome, .folder-viewport { will-change: transform; }
     .list-tools.collapsed { visibility: hidden; }
     .search, .send-input { font-size: 16px; }
     .contact-list { position: relative; }
     .contact-scroll-chrome {
       position: absolute; inset: 0 0 auto; background: transparent; pointer-events: none;
-      transform: translateY(calc(var(--reveal, 0px) - var(--tools-height, 62px)));
+      transform: translateY(-62px);
     }
     .folder-tabs { position: relative; top: 0; pointer-events: auto; }
     .contact-items {
       /* The shared header moves independently of every folder's scrollTop. */
       --fade-end: var(--tabs-height, 52px);
       padding-top: var(--fade-end);
-      translate: 0 var(--reveal, 0px);
       --list-mask: linear-gradient(to bottom, transparent calc(var(--fade-end) - 9px),
         black calc(var(--fade-end) + var(--fade-depth, 0px)), black calc(100% - 60px), transparent);
       -webkit-mask-image: var(--list-mask);
@@ -4084,8 +4083,10 @@ class SmsGammuPanel extends HTMLElement {
       </div>
     `).join("");
 
-    if (preview) return;
+    if (!preview) this._bindContactItems(list);
+  }
 
+  _bindContactItems(list) {
     this._initSwipe(list);
     // Показываем кнопки пина для закреплённых чатов напрямую через JS
     list.querySelectorAll(".swipe-inner.pinned-active .pin-hover-btn").forEach(btn => {
@@ -4235,8 +4236,12 @@ class SmsGammuPanel extends HTMLElement {
     let animating = false;
     let preview = null;
     let previewFolderId = null;
+    let previewSource = null;
+    let previewDirection = 0;
+    let swipeWidth = 0;
     const scroller = list.querySelector("#contact-items");
     const header = list.querySelector(".contact-scroll-chrome");
+    const viewport = list.querySelector(".folder-viewport");
     const tools = list.querySelector(".list-tools");
     const search = tools.querySelector(".search");
     const mobile = window.matchMedia("(max-width: 580px)");
@@ -4248,8 +4253,11 @@ class SmsGammuPanel extends HTMLElement {
     let pull = null;
     const paintHeader = fraction => {
       reveal = fraction;
-      list.style.setProperty("--reveal", toolsHeight * fraction + "px");
-      tools.style.setProperty("--tools-opacity", fraction);
+      // Transform the two layers directly. Inherited CSS variables invalidate every row.
+      const offset = toolsHeight * fraction;
+      header.style.transform = mobile.matches ? `translate3d(0,${offset - toolsHeight}px,0)` : "";
+      viewport.style.transform = mobile.matches ? `translate3d(0,${offset}px,0)` : "";
+      tools.style.opacity = mobile.matches ? String(fraction) : "";
       tools.classList.toggle("collapsed", fraction === 0);
     };
     const settleHeader = open => {
@@ -4262,8 +4270,9 @@ class SmsGammuPanel extends HTMLElement {
         return;
       }
       const start = performance.now();
+      const duration = 110 + 110 * Math.abs(target - from);
       const tick = now => {
-        const progress = Math.min(1, Math.max(0, (now - start) / 240));
+        const progress = Math.min(1, Math.max(0, (now - start) / duration));
         paintHeader(target + (from - target) * (1 - progress) ** 3);
         if (progress < 1) frame = requestAnimationFrame(tick);
       };
@@ -4285,7 +4294,6 @@ class SmsGammuPanel extends HTMLElement {
         this._swipeClose(this._openSwipe);
       }
       toolsHeight = tools.offsetHeight;
-      list.style.setProperty("--tools-height", toolsHeight + "px");
       list.style.setProperty("--tabs-height", header.offsetHeight - toolsHeight + "px");
       paintHeader(reveal);
       this._syncListHeader();
@@ -4353,22 +4361,24 @@ class SmsGammuPanel extends HTMLElement {
       preview?.remove();
       preview = null;
       previewFolderId = null;
+      previewSource = null;
+      previewDirection = 0;
     };
-    const preparePreview = (direction) => {
-      const currentItems = scroller;
-      if (!currentItems) return;
+    const preparePreview = direction => {
+      if (previewDirection === direction) return;
       const tabs = this._folderTabDefinitions();
       if (tabs.length < 2) return;
       const current = Math.max(0, tabs.findIndex((tab) => tab.id === this._activeFolderId));
       const nextId = tabs[(current + (direction < 0 ? 1 : -1) + tabs.length) % tabs.length]?.id;
-      if (!nextId || nextId === previewFolderId) return;
+      if (!nextId) return;
       removePreview();
       const holder = document.createElement("div");
       holder.className = "contact-items folder-swipe-preview";
       holder.inert = true;
-      holder.style.transform = `translate3d(${direction < 0 ? list.clientWidth : -list.clientWidth}px,0,0)`;
       this._renderContactItems(holder, nextId, true);
-      currentItems.after(holder);
+      scroller.after(holder);
+      previewSource = scroller.firstChild;
+      previewDirection = direction;
       holder.scrollTop = this._search.trim() ? 0 : this._folderOffsets.get(nextId) ?? 0;
       syncFade(holder);
       preview = holder;
@@ -4399,72 +4409,64 @@ class SmsGammuPanel extends HTMLElement {
         if (ax < 6 && ay < 6) return;
         if (ay >= ax) { reset(); return; }
         horizontalIntent = true;
+        swipeWidth = list.clientWidth;
         list.classList.add("folder-swipe-lock");
       }
       if (event.cancelable) event.preventDefault();
       event.stopPropagation();
-      const width = Math.max(1, list.clientWidth);
-      offsetX = Math.max(-width * 0.92, Math.min(width * 0.92, dx));
-      const currentItems = scroller;
-      if (currentItems) {
-        currentItems.style.transition = "none";
-        currentItems.style.transform = `translate3d(${offsetX}px,0,0)`;
-      }
+      const nextX = Math.max(-swipeWidth, Math.min(swipeWidth, dx));
+      if (offsetX === nextX) return;
+      offsetX = nextX;
       const direction = offsetX < 0 ? -1 : 1;
       preparePreview(direction);
-      if (preview) {
-        preview.style.transition = "none";
-        preview.style.transform = `translate3d(${offsetX + (direction < 0 ? width : -width)}px,0,0)`;
-      }
+      scroller.style.transform = `translate3d(${offsetX}px,0,0)`;
+      if (preview) preview.style.transform = `translate3d(${offsetX - direction * swipeWidth}px,0,0)`;
     };
-    const finish = (cancel = false) => {
+    const finish = async (cancel = false) => {
       if (!tracking) return;
       const dx = offsetX;
       const intent = horizontalIntent;
       reset();
-      const currentItems = scroller;
       if (!intent) return;
-      const transition = "transform .28s var(--spring)";
-      if (cancel || Math.abs(dx) < Math.min(72, Math.max(48, list.clientWidth * 0.14))) {
-        animating = true;
-        currentItems.style.transition = transition;
-        currentItems.style.transform = "translate3d(0,0,0)";
-        if (preview) {
-          preview.style.transition = transition;
-          preview.style.transform = `translate3d(${dx < 0 ? list.clientWidth : -list.clientWidth}px,0,0)`;
-        }
-        setTimeout(() => {
-          removePreview();
-          currentItems.style.transition = "";
-          currentItems.style.transform = "";
-          animating = false;
-          this._syncListHeader();
-        }, 285);
-        return;
-      }
-      const tabs = this._folderTabDefinitions();
-      if (tabs.length < 2) { removePreview(); return; }
-      const current = Math.max(0, tabs.findIndex((tab) => tab.id === this._activeFolderId));
-      const next = (current + (dx < 0 ? 1 : -1) + tabs.length) % tabs.length;
-      const nextFolder = tabs[next].id;
-      this._renderFolders(nextFolder);
+      const currentFolder = this._activeFolderId;
+      const commit = !cancel && preview && Math.abs(dx) >= Math.min(72, Math.max(48, swipeWidth * .14));
+      if (commit) this._renderFolders(previewFolderId);
       animating = true;
-      if (currentItems) {
-        currentItems.style.transition = transition;
-        currentItems.style.transform = `translate3d(${dx < 0 ? -list.clientWidth : list.clientWidth}px,0,0)`;
+      const endX = commit ? previewDirection * swipeWidth : 0;
+      const remaining = Math.abs(endX - dx) / swipeWidth;
+      const timing = {
+        duration: reducedMotion.matches ? 0 : 110 + 150 * remaining,
+        easing: "cubic-bezier(.22,.85,.32,1.04)",
+      };
+      const slide = (pane, x) => {
+        const from = pane.style.transform;
+        const to = `translate3d(${x}px,0,0)`;
+        pane.style.transform = to;
+        return pane.animate([{ transform: from }, { transform: to }], timing).finished;
+      };
+      const slides = [slide(scroller, endX)];
+      if (preview) slides.push(slide(preview, endX - previewDirection * swipeWidth));
+      await Promise.allSettled(slides);
+
+      scroller.style.transform = "";
+      if (commit && this._activeFolderId === currentFolder) {
+        this._activeFolderId = previewFolderId;
+        // A poll or search may have refreshed the list during the gesture.
+        if (previewSource === scroller.firstChild) {
+          if (!scroller.dataset.searching) this._folderOffsets.set(currentFolder, Math.max(0, scroller.scrollTop));
+          const top = preview.scrollTop;
+          scroller.dataset.folderId = previewFolderId;
+          scroller.replaceChildren(...preview.childNodes);
+          scroller.scrollTop = top;
+          this._openSwipe = null;
+          this._bindContactItems(scroller);
+        } else {
+          this._renderContacts();
+        }
       }
-      if (preview) {
-        preview.style.transition = transition;
-        preview.style.transform = "translate3d(0,0,0)";
-      }
-      setTimeout(() => {
-        removePreview();
-        if (this._activeFolderId === tabs[current].id) this._activeFolderId = nextFolder;
-        animating = false;
-        this._renderContacts();
-        const fresh = scroller;
-        if (fresh) { fresh.style.transition = "none"; fresh.style.transform = "translate3d(0,0,0)"; requestAnimationFrame(() => { fresh.style.transition = ""; }); }
-      }, 285);
+      removePreview();
+      animating = false;
+      this._syncListHeader();
     };
     list.addEventListener("pointerdown", (event) => {
       if (event.pointerType === "mouse" || event.button !== 0) return;
