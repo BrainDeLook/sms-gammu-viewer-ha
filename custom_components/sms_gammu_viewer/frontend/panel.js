@@ -3,7 +3,7 @@
  * i18n: add your language by creating locales/{code}.js and a PR
  */
 
-import { mountFolders } from "./folders.mjs?v=2";
+import { mountFolders } from "./folders.mjs?v=3";
 import { linkifyMessage } from "./message_links.mjs";
 import { installSidebarResize } from "./sidebar_resize.mjs";
 import { signalPercent } from "./signal_percent.mjs";
@@ -26,10 +26,10 @@ function fireHaptic(type = "light") {
 async function loadLocale(code) {
   const safe = AVAILABLE_LOCALES.includes(code) ? code : "en";
   try {
-    const mod = await import(`${PANEL_BASE}/locales/${safe}.js`);
+    const mod = await import(`${PANEL_BASE}/locales/${safe}.js?v=2`);
     return mod.default;
   } catch {
-    const mod = await import(`${PANEL_BASE}/locales/en.js`);
+    const mod = await import(`${PANEL_BASE}/locales/en.js?v=2`);
     return mod.default;
   }
 }
@@ -237,6 +237,13 @@ const CSS = `
     color: color-mix(in srgb, var(--action-color) 45%, var(--text)); background: color-mix(in srgb, var(--action-color) 16%, var(--card));
     border: 0; border-radius: inherit; cursor: pointer;
   }
+  .swipe-wrap .swipe-btn {
+    opacity: var(--swipe-progress, 0);
+    transform: scale(calc(.74 + .26 * var(--swipe-progress, 0)));
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .swipe-wrap:has(.snapping) .swipe-btn { transition: transform .24s var(--spring), opacity .18s; }
+  }
   .swipe-btn:active { background: color-mix(in srgb, var(--action-color) 28%, var(--card)); }
   .swipe-btn span { max-width: 100%; text-align: center; overflow-wrap: anywhere; }
   .swipe-btn.read { --action-color: var(--accent); }
@@ -331,7 +338,58 @@ const CSS = `
     font-size: 12px;
     letter-spacing: -.5px;
   }
-  .contact-list.brand-loading { visibility: hidden; }
+  .skeleton {
+    display: flex; flex-direction: column; gap: 8px; padding: 8px 10px;
+    pointer-events: none; overflow: hidden;
+  }
+  .skeleton-row {
+    display: flex; align-items: center; gap: 14px; padding: 12px;
+    background: var(--card); border-radius: 18px;
+  }
+  .skeleton-row::before, .skeleton-row::after {
+    content: ""; border-radius: 99px;
+    background: color-mix(in srgb, var(--sub) 17%, transparent);
+  }
+  .skeleton-row::before { width: 42px; height: 42px; }
+  .skeleton-row::after { width: 48%; height: 10px; box-shadow: 0 16px 0 color-mix(in srgb, var(--sub) 10%, transparent); margin-bottom: 16px; }
+  .skeleton-row:nth-child(even)::after { width: 33%; }
+  .messages-area .skeleton-row { width: 64%; min-height: 60px; }
+  .messages-area .skeleton-row::before { display:none; }
+  .messages-area .skeleton-row:nth-child(3n) { align-self: flex-end; width: 48%; }
+  .folder-tab-scroll .folder-tab, .folder-tab-actions .folder-tab {
+    display:inline-flex; align-items:center; justify-content:center; gap:4px;
+  }
+  .folder-tab ha-icon, .folder-settings-row ha-icon, .contact-number ha-icon, .msg-meta ha-icon {
+    --mdc-icon-size: 15px; line-height: 1; vertical-align: middle;
+  }
+  .folder-tab.add ha-icon, .folder-tab-actions ha-icon { --mdc-icon-size: 18px; }
+  .folder-count {
+    min-width: 17px; padding: 0 4px; line-height: 17px; border-radius: 12px;
+    font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums;
+    color: var(--text-primary-color, white); background: var(--accent);
+  }
+  .chat-folder-menu-icon ha-icon, .msg-ctx-item ha-icon, .profile-action-icon ha-icon { --mdc-icon-size: 20px; }
+  .pinned-jump ha-icon { --mdc-icon-size: 15px; color: var(--accent); margin-right: 5px; }
+  .msg-bubble, .date-divider { flex-shrink: 0; }
+  .msg-bubble.grouped { margin-top: -7px; }
+  .msg-bubble.group-next:not(.outgoing) { border-bottom-left-radius: 4px; }
+  .msg-bubble.group-next.outgoing { border-bottom-right-radius: 4px; }
+  .floating-date {
+    position: absolute; top: 66px; left: 50%; transform: translateX(-50%);
+    pointer-events: none; opacity: 0; z-index: 6; white-space: nowrap;
+    background: var(--card); color: var(--text); border: 1px solid var(--line);
+    padding: 4px 11px; border-radius: 16px; font-size: 12px;
+    box-shadow: 0 2px 6px rgba(0,0,0,.12);
+  }
+  .pinned-banner.visible ~ .floating-date { top: 120px; }
+  .floating-date.visible { opacity: 1; }
+  @media (prefers-reduced-motion: no-preference) {
+    .skeleton { animation: sms-pulse 1.15s ease-in-out infinite alternate; }
+    .floating-date { transition: opacity .16s; }
+    .msg-new { animation: sms-arrive .25s cubic-bezier(.2,.8,.25,1); }
+  }
+  @keyframes sms-pulse { to { opacity: .46; } }
+  @keyframes sms-arrive { from { opacity: 0; transform: translateY(14px) scale(.98); } }
   .folder-tabs { display: flex; align-items: center; gap: 6px; padding: 7px 12px 5px; overflow: visible; }
   .folder-tab-shell { display: flex; align-items: center; gap: 6px; min-width: 0; width: auto; box-sizing: border-box; }
   @media (min-width: 581px) {
@@ -483,7 +541,7 @@ const CSS = `
     min-width: 0;
       position: relative;
   }
-  .chat.swipe-back-completing { transition: transform .18s ease-out; }
+
 
   .chat-header {
     display: flex;
@@ -499,7 +557,7 @@ const CSS = `
   .pinned-banner-shell { display:flex; align-items:center; gap:10px; min-height:40px; padding:6px 16px; background:var(--card); border-bottom:1px solid var(--line); }
   .pinned-banner button { position:relative; z-index:1; border:0; background:transparent; color:var(--text); cursor:pointer; min-width:0; pointer-events:auto; }
   .pinned-banner .pinned-jump { flex:1; overflow:hidden; text-align:left; white-space:nowrap; text-overflow:ellipsis; font-size:13px; }
-  .pinned-banner .pinned-jump::before { content:'📌 '; color:var(--accent); }
+
   .pinned-banner .pinned-list { color:var(--accent); white-space:nowrap; font-size:12px; line-height:1; display:flex; align-items:center; justify-content:center; }
   .chat-header > svg { display:none; }
   .pinned-highlight { outline:2px solid var(--accent); outline-offset:2px; }
@@ -1386,6 +1444,7 @@ class SmsGammuPanel extends HTMLElement {
     this._refreshing = false;
     this._error = null;
     this._status = null;
+    this._statusLoading = true;
     this._pollInterval = 30;
     this._timer = null;
     this._eventTimer = null;
@@ -1574,6 +1633,7 @@ class SmsGammuPanel extends HTMLElement {
   }
 
   disconnectedCallback() {
+    clearTimeout(this._dateTimer);
     this._listHeaderObserver?.disconnect();
     this._folderView?.unmount();
     this._folderView = null;
@@ -1674,9 +1734,9 @@ class SmsGammuPanel extends HTMLElement {
         } catch (_) {}
       }
       if (this._activeNumber) {
-        this._messages = await this._api(
-          `messages/${encodeURIComponent(this._activeNumber)}`
-        );
+        const number = this._activeNumber;
+        const messages = await this._api(`messages/${encodeURIComponent(number)}`);
+        if (number === this._activeNumber) this._messages = messages;
       }
     } catch (e) {
       this._error = e.message;
@@ -1685,7 +1745,7 @@ class SmsGammuPanel extends HTMLElement {
       this._updateRefreshBtn();
       if (this._status?.use_brand_logos) await this._prepareBrandDisplay();
       else if (this._status) this._brandReady = true;
-      if (contactsChanged) this._renderContacts();
+      if (contactsChanged || this.shadowRoot.querySelector("#contact-items .skeleton")) this._renderContacts();
       this._renderMessages();
       this._updateBadge();
     }
@@ -1716,6 +1776,9 @@ class SmsGammuPanel extends HTMLElement {
       this._brandReady = true;
     }
     this._statusLoading = false;
+    if (this._contactsLoaded && this.shadowRoot.querySelector("#contact-items .skeleton")) {
+      this._renderContacts();
+    }
 
     // Первая загрузка статуса — только теперь известна настройка языка
     // из конфигурации интеграции. Если пользователь не выбирал язык
@@ -1833,7 +1896,10 @@ class SmsGammuPanel extends HTMLElement {
         if (this._activeNumber && this._activeTab === "chats") this._renderMessages();
       }
       if (needMessages && this._activeNumber && this._activeTab === "chats") {
-        this._messages = await this._api(`messages/${encodeURIComponent(this._activeNumber)}`);
+        const number = this._activeNumber;
+        const messages = await this._api(`messages/${encodeURIComponent(number)}`);
+        if (number !== this._activeNumber) return;
+        this._messages = messages;
         this._renderMessages();
       }
     } catch (_) {}
@@ -1889,19 +1955,43 @@ class SmsGammuPanel extends HTMLElement {
       if (ta) this._saveDraft(this._activeNumber, ta.value);
     }
 
+    const root = this.shadowRoot.getElementById("root");
+    const opening = !root.classList.contains("chat-open");
     this._activeNumber = number;
+    this._messages = [];
     this._firstRender = true;
+    this._loadingChat = number;
+    this._openChatError = "";
+    this._initChatGestures();
     this._pinnedCycle = 0;
     try { localStorage.setItem("sms_gammu_active_number", number); } catch {}
-    this.shadowRoot.querySelector(".root")?.classList.add("chat-open");
+    root.classList.add("chat-open");
+    this.shadowRoot.querySelector(".floating-date").classList.remove("visible");
+    if (opening && matchMedia("(max-width: 580px) and (prefers-reduced-motion: no-preference)").matches) {
+      root.classList.add("chat-swipe-preview");
+      const chat = root.querySelector(".chat");
+      const options = { duration: 300, easing: "cubic-bezier(.2,.8,.25,1)" };
+      const entry = chat.animate([{ transform: "translateX(100%)" }, { transform: "translateX(0)" }], options);
+      const behind = root.querySelector(".contacts").animate([
+        { transform: "translateX(0)", opacity: 1 }, { transform: "translateX(-22%)", opacity: .68 },
+      ], options);
+      this._openingChat = [entry, behind];
+      entry.onfinish = () => {
+        root.classList.remove("chat-swipe-preview");
+        this._openingChat = null;
+      };
+    }
 
     // Черновик восстанавливается в _restoreDraftUI — вызывается из _renderMessages
     // когда send-bar уже видим в DOM
     this._sendText = this._drafts[number] || "";
+    this._renderMessages();
     try {
-      this._messages = await this._api(
-        `messages/${encodeURIComponent(number)}`
-      );
+      const messages = await this._api(`messages/${encodeURIComponent(number)}`);
+      if (number !== this._activeNumber) return;
+      this._messages = messages;
+      this._loadingChat = null;
+      this._renderMessages();
       const unreadIds = this._messages
         .filter((m) => !m.is_read)
         .map((m) => m.id);
@@ -1912,9 +2002,11 @@ class SmsGammuPanel extends HTMLElement {
         const c = this._contacts.find((c) => c.number === number);
         if (c) c.unread = 0;
         this._updateBadge();
-        this._renderContacts();
       }
     } catch (e) {
+      if (number !== this._activeNumber) return;
+      if (this._loadingChat === number) this._openChatError = e.message;
+      this._loadingChat = null;
       this._error = e.message;
     }
     this._renderContacts();
@@ -2287,7 +2379,7 @@ class SmsGammuPanel extends HTMLElement {
       .replace(/'/g, "&#39;");
   }
 
-  _filteredContacts(folderId = this._activeFolderId) {
+  _filteredContacts(folderId = this._activeFolderId, search = this._search) {
     let contacts = this._contacts;
     if (folderId === "brands") {
       contacts = contacts.filter((contact) => this._isInBrandsFolder(contact));
@@ -2298,8 +2390,8 @@ class SmsGammuPanel extends HTMLElement {
       const numbers = new Set(folder?.numbers || []);
       contacts = contacts.filter((c) => numbers.has(c.number));
     }
-    if (!this._search.trim()) return contacts;
-    const q = this._search.toLowerCase();
+    if (!search.trim()) return contacts;
+    const q = search.toLowerCase();
     return contacts.filter(
       (c) =>
         c.number.toLowerCase().includes(q) ||
@@ -2463,7 +2555,12 @@ class SmsGammuPanel extends HTMLElement {
         // Удаляем черновик — сообщение отправлено
         this._saveDraft(number, "");
         // Перезагружаем историю и контакты
-        this._messages = await this._api(`messages/${encodeURIComponent(number)}`);
+        const messages = await this._api(`messages/${encodeURIComponent(number)}`);
+        if (number !== this._activeNumber) {
+          await this._refreshContacts();
+          return;
+        }
+        this._messages = messages;
         this._renderMessages();
         await this._refreshContacts();
         // Финальная очистка поля
@@ -3000,13 +3097,13 @@ class SmsGammuPanel extends HTMLElement {
       </div>
       <div class="profile-actions">
         <button class="profile-action" id="profile-message">
-          <span class="profile-action-icon">✉</span><span>${this._t("open_chat")}</span>
+          <span class="profile-action-icon"><ha-icon aria-hidden="true" icon="mdi:message-text-outline"></ha-icon></span><span>${this._t("open_chat")}</span>
         </button>
         ${this._status?.call_enabled ? `<button class="profile-action" id="profile-call">
-          <span class="profile-action-icon">☎</span><span>${this._t("call_number")}</span>
+          <span class="profile-action-icon"><ha-icon aria-hidden="true" icon="mdi:phone-outline"></ha-icon></span><span>${this._t("call_number")}</span>
         </button>` : ""}
         <button class="profile-action" id="profile-edit">
-          <span class="profile-action-icon">✎</span><span>${c._saved ? this._t("edit") : this._t("add_to_contacts")}</span>
+          <span class="profile-action-icon"><ha-icon aria-hidden="true" icon="mdi:pencil-outline"></ha-icon></span><span>${c._saved ? this._t("edit") : this._t("add_to_contacts")}</span>
         </button>
         ${this._status?.use_brand_logos && (this._isAlphaTag(c.number) || this._isInBrandsFolder(c)) ? `<button class="profile-action" id="profile-brand">
           <span class="profile-action-icon">▣</span><span>${this._t("change_brand_logo")}</span>
@@ -3341,7 +3438,7 @@ class SmsGammuPanel extends HTMLElement {
     }
 
     const pct = signalPercent(s.signal?.SignalPercent);
-    const barColor = pct >= 50 ? "#4caf50" : pct >= 20 ? "#ff9800" : "#f44336";
+    const barColor = pct >= 50 ? "var(--success-color, #4caf50)" : pct >= 20 ? "var(--warning-color, #ff9800)" : "var(--danger)";
 
     const row = (label, val) => val != null
       ? `<div class="stat-row"><span class="stat-key">${label}</span><span class="stat-val">${this._esc(String(val))}</span></div>`
@@ -3353,7 +3450,7 @@ class SmsGammuPanel extends HTMLElement {
         ${rows}
       </div>`;
 
-    const signalCard = card(this._t("signal"), `
+    const signalCard = card('<ha-icon aria-hidden="true" icon="mdi:signal"></ha-icon> ' + this._t("signal"), `
       ${row(this._t("signal_level"), pct != null ? pct + "%" : null)}
       ${row(this._t("signal_dbm"), s.signal?.SignalStrength)}
       ${row(this._t("ber"), s.signal?.BitErrorRate)}
@@ -3365,7 +3462,7 @@ class SmsGammuPanel extends HTMLElement {
       </div>
     `);
 
-    const networkCard = card(this._t("network"), `
+    const networkCard = card('<ha-icon aria-hidden="true" icon="mdi:access-point-network"></ha-icon> ' + this._t("network"), `
       ${row(this._t("operator"), s.network?.NetworkName)}
       ${row(this._t("net_status"), s.network?.State)}
       ${row(this._t("network_code"), s.network?.NetworkCode)}
@@ -3375,7 +3472,7 @@ class SmsGammuPanel extends HTMLElement {
 
     const modem = s.modem || {};
     const modemValue = (upper, ...lower) => modem[upper] ?? lower.map((key) => modem[key]).find((value) => value != null);
-    const modemCard = card(this._t("modem_card"), `
+    const modemCard = card('<ha-icon aria-hidden="true" icon="mdi:router-wireless"></ha-icon> ' + this._t("modem_card"), `
       ${row(this._t("manufacturer"), modemValue("Manufacturer", "manufacturer", "vendor"))}
       ${row(this._t("model"), modemValue("Model", "model", "device"))}
       ${row(this._t("firmware"), modemValue("Firmware", "firmware", "firmware_version", "revision"))}
@@ -3397,7 +3494,7 @@ class SmsGammuPanel extends HTMLElement {
     const simNumber = s.sim_phone_number || "";
     const memCard = `
       <div class="stat-card">
-        <h3>${this._t("memory")}</h3>
+        <h3><ha-icon aria-hidden="true" icon="mdi:database-outline"></ha-icon> ${this._t("memory")}</h3>
         ${row(this._t("sim_used"), simUsed)}
         ${row(this._t("phone_used"), phoneUsed)}
         ${row("IMSI", s.sim?.IMSI)}
@@ -3423,7 +3520,7 @@ class SmsGammuPanel extends HTMLElement {
     if (s.call_enabled) {
       portCard = `
         <div class="stat-card">
-          <h3>${this._t("voice_port")}</h3>
+          <h3><ha-icon aria-hidden="true" icon="mdi:phone-outline"></ha-icon> ${this._t("voice_port")}</h3>
           <div id="voice-port-status" class="port-status-loading">${this._t("checking")}</div>
           <button class="neutral-btn port-check-btn" id="check-port-btn" style="margin-top:10px">
             ${this._t("check_port")}
@@ -3440,7 +3537,7 @@ class SmsGammuPanel extends HTMLElement {
         ${portCard}
         ${storageCard}
       </div>
-      <button class="reset-btn" id="reset-modem-btn">${this._t("reset_modem")}</button>`;
+      <button class="reset-btn" id="reset-modem-btn"><ha-icon aria-hidden="true" icon="mdi:restart"></ha-icon> ${this._t("reset_modem")}</button>`;
 
     // Загружаем статистику БД
     this._api("db_stats").then(db => {
@@ -3553,6 +3650,10 @@ class SmsGammuPanel extends HTMLElement {
 
   // ─── Render ───
 
+  _loadingRows(count) {
+    return `<div class="skeleton" role="status" aria-label="${this._esc(this._t("loading_status"))}">${'<div class="skeleton-row"></div>'.repeat(count)}</div>`;
+  }
+
   _render() {
     this._resizeCleanup?.();
     this._folderView?.unmount();
@@ -3615,7 +3716,7 @@ class SmsGammuPanel extends HTMLElement {
               <div class="folder-tabs" id="folder-tabs"></div>
             </div>
             <div class="folder-viewport">
-              <div class="contact-items" id="contact-items"></div>
+              <div class="contact-items" id="contact-items">${this._loadingRows(9)}</div>
             </div>
           </div>
 
@@ -3705,7 +3806,8 @@ class SmsGammuPanel extends HTMLElement {
               </svg>
             </button>
           </div>
-          <div class="pinned-banner" id="pinned-banner"><div class="pinned-banner-shell"><button class="pinned-jump" id="pinned-jump"></button><button class="pinned-list" id="pinned-list" aria-label="Все закреплённые"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 4.5v5l-2 2h6l-2-2v-5"/><path d="M9.5 11.5v5"/><path d="M15 7h6M15 11h6M15 15h6"/></svg></button></div></div>
+          <div class="pinned-banner" id="pinned-banner"><div class="pinned-banner-shell"><button class="pinned-jump" id="pinned-jump"><ha-icon icon="mdi:pin-outline"></ha-icon><span id="pinned-text"></span></button><button class="pinned-list" id="pinned-list" aria-label="Все закреплённые"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 4.5v5l-2 2h6l-2-2v-5"/><path d="M9.5 11.5v5"/><path d="M15 7h6M15 11h6M15 15h6"/></svg></button></div></div>
+          <div class="floating-date" aria-hidden="true"></div>
           <div class="messages-area" id="messages-area">
             <div class="empty">
               <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
@@ -3934,8 +4036,8 @@ class SmsGammuPanel extends HTMLElement {
       this._pinnedCycle = (index + 1) % pins.length;
       this._pinnedCycleLockUntil = performance.now() + 1600;
       const next = pins[this._pinnedCycle];
-      const jump = this.shadowRoot.getElementById("pinned-jump");
-      if (jump) jump.textContent = next?.text || "Закреплённое сообщение";
+      const jump = this.shadowRoot.getElementById("pinned-text");
+      if (jump) jump.textContent = next?.text || this._t("pinned_messages");
     });
     this.shadowRoot.getElementById("pinned-list")?.addEventListener("click", () => this._showPinnedMessages());
     this.shadowRoot.getElementById("scroll-bottom-btn")?.addEventListener("click", () => {
@@ -3953,7 +4055,9 @@ class SmsGammuPanel extends HTMLElement {
         if (pbBtn) pbBtn.style.color = "";
         this._switchTab();
       } else {
+        this._finishChatEntry();
         this._activeNumber = null;
+        this._loadingChat = null;
         try { localStorage.removeItem("sms_gammu_active_number"); } catch {}
         this.shadowRoot.getElementById("root").classList.remove("chat-open");
         this._renderContacts();
@@ -4035,9 +4139,9 @@ class SmsGammuPanel extends HTMLElement {
     const scrollList = this.shadowRoot.getElementById("contact-list");
     const list = this.shadowRoot.getElementById("contact-items");
     if (!scrollList || !list) return;
-    const brandLoading = !this._status || (Boolean(this._status.use_brand_logos) && !this._brandReady);
-    scrollList.classList.toggle("brand-loading", brandLoading);
-    if (brandLoading) return;
+    const loading = (!this._contactsLoaded && !this._contacts.length) ||
+      (!this._status && this._statusLoading) || (this._status?.use_brand_logos && !this._brandReady);
+    if (loading && !this._error) return;
     if (!skipFolders) this._renderFolders();
 
     const previous = list.dataset.folderId;
@@ -4049,7 +4153,31 @@ class SmsGammuPanel extends HTMLElement {
     list.dataset.folderId = this._activeFolderId;
     list.dataset.searching = searching ? "1" : "";
     if (changed || !this._contacts.length) this._openSwipe = null;
+    const oldRows = new Map();
+    if (!changed && !searching && list.clientHeight && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const bounds = list.getBoundingClientRect();
+      for (const row of list.children) {
+        const rect = row.getBoundingClientRect();
+        if (rect.top >= bounds.bottom) break;
+        if (rect.bottom > bounds.top) oldRows.set(row.dataset.number, rect.top);
+      }
+    }
     this._renderContactItems(list, this._activeFolderId);
+    if (oldRows.size) {
+      const bounds = list.getBoundingClientRect();
+      const moves = [];
+      for (const row of list.children) {
+        const rect = row.getBoundingClientRect();
+        if (rect.top >= bounds.bottom) break;
+        if (rect.bottom <= bounds.top) continue;
+        const previousTop = oldRows.get(row.dataset.number);
+        if (previousTop !== rect.top) moves.push([row, previousTop === undefined ? null : previousTop - rect.top]);
+      }
+      for (const [row, delta] of moves) {
+        const from = delta !== null ? { transform: `translateY(${delta}px)` } : { opacity: 0, transform: "translateY(12px)" };
+        row.animate([from, { opacity: 1, transform: "translateY(0)" }], { duration: 280, easing: "cubic-bezier(.2,.8,.25,1)" });
+      }
+    }
     if (changed) list.scrollTop = searching ? 0 : this._folderOffsets.get(this._activeFolderId) ?? 0;
     this._syncListHeader();
   }
@@ -4059,7 +4187,7 @@ class SmsGammuPanel extends HTMLElement {
     this._contacts.sort((a, b) => (b.is_pinned ? 1 : 0) - (a.is_pinned ? 1 : 0) || new Date(b.last_activity) - new Date(a.last_activity));
 
     if (this._error && this._contacts.length === 0) {
-      list.innerHTML = `<div class="err-box">⚠ ${this._esc(this._error)}</div>`;
+      list.innerHTML = `<div class="err-box"><ha-icon aria-hidden="true" icon="mdi:alert-outline"></ha-icon> ${this._esc(this._error)}</div>`;
       return;
     }
 
@@ -4093,7 +4221,7 @@ class SmsGammuPanel extends HTMLElement {
           ${this._chatAvatarMarkup(c)}
           <div class="contact-info">
             <div class="contact-row1">
-              <span class="contact-number">${c.is_muted ? "🔇 " : ""}${this._esc(c.contact_name || c.number)}</span>
+              <span class="contact-number">${c.is_muted ? '<ha-icon icon="mdi:bell-off-outline" aria-hidden="true"></ha-icon> ' : ""}${this._esc(c.contact_name || c.number)}</span>
               <span class="contact-date">${this._formatShort(c.last_date)}</span>
               ${c.is_pinned ? '<span class="pin-static-icon"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 12V4h1a1 1 0 0 0 0-2H7a1 1 0 0 0 0 2h1v8l-2 2v2h5v5l1 1 1-1v-5h5v-2l-2-2z"/></svg></span>' : ''}
               <button class="pin-hover-btn" data-action="pin-hover" data-number="${this._esc(c.number)}" data-pinned="${c.is_pinned ? '1' : '0'}" title="${c.is_pinned ? this._t('unpin') : this._t('pin')}">
@@ -4251,6 +4379,9 @@ class SmsGammuPanel extends HTMLElement {
     const tabs = this._folderTabDefinitions();
     if (!tabs.some(tab => tab.id === this._activeFolderId)) this._activeFolderId = tabs[0]?.id || "all";
     this._folderView ??= mountFolders(host, this);
+    for (const tab of tabs) {
+      tab.unread = this._filteredContacts(tab.id, "").reduce((total, c) => total + (c.unread || 0), 0);
+    }
     this._folderView.render(tabs, selected ?? this._activeFolderId);
   }
 
@@ -4617,10 +4748,10 @@ class SmsGammuPanel extends HTMLElement {
     const tabs = [];
     if (this._folderOptions.show_all !== false) tabs.push({ id: "all", name: this._t("all_chats"), icon: "", system: true });
     if (this._folderOptions.people_enabled) {
-      tabs.push({ id: "people", name: this._t("people_folder"), icon: "👤", system: true });
+      tabs.push({ id: "people", name: this._t("people_folder"), icon: "mdi:account-outline", system: true });
     }
     if (this._folderOptions.brands_enabled) {
-      tabs.push({ id: "brands", name: this._t("brands_folder"), icon: "🏷️", system: true });
+      tabs.push({ id: "brands", name: this._t("brands_folder"), icon: "mdi:tag-outline", system: true });
     }
     tabs.push(...this._chatFolders.map((folder) => ({ ...folder, system: false })));
     const byId = new Map(tabs.map((folder) => [folder.id, folder]));
@@ -4643,7 +4774,7 @@ class SmsGammuPanel extends HTMLElement {
       <button id="folder-manage-people" ${this._folderOptions.people_enabled ? "" : "disabled"}>${this._esc(this._t("manage_people_folder"))}</button>
       <button id="folder-manage-brands" ${this._folderOptions.brands_enabled ? "" : "disabled"}>${this._esc(this._t("manage_brands_folder"))}</button>
       <h3>${this._esc(this._t("custom_folders"))}</h3>
-      <div class="folder-settings-list">${this._folderTabDefinitions().length ? this._folderTabDefinitions().map((folder, index, all) => `<div class="folder-settings-row"><span>${folder.icon ? this._esc(folder.icon) + " " : ""}${this._esc(folder.name)}</span><span><button data-move-folder-up="${this._esc(folder.id)}" ${index === 0 ? "disabled" : ""} aria-label="${this._esc(this._t("move_folder_up"))}">↑</button><button data-move-folder-down="${this._esc(folder.id)}" ${index === all.length - 1 ? "disabled" : ""} aria-label="${this._esc(this._t("move_folder_down"))}">↓</button>${folder.system ? "" : `<button data-edit-folder="${this._esc(folder.id)}">${this._esc(this._t("edit_folder"))}</button><button data-delete-folder="${this._esc(folder.id)}">${this._esc(this._t("delete_folder"))}</button>`}</span></div>`).join("") : `<p class="form-help">${this._esc(this._t("no_custom_folders"))}</p>`}</div>
+      <div class="folder-settings-list">${this._folderTabDefinitions().length ? this._folderTabDefinitions().map((folder, index, all) => `<div class="folder-settings-row"><span>${folder.system && folder.icon ? `<ha-icon icon="${folder.icon}"></ha-icon>` : this._esc(folder.icon || "") + " "}${this._esc(folder.name)}</span><span><button data-move-folder-up="${this._esc(folder.id)}" ${index === 0 ? "disabled" : ""} aria-label="${this._esc(this._t("move_folder_up"))}">↑</button><button data-move-folder-down="${this._esc(folder.id)}" ${index === all.length - 1 ? "disabled" : ""} aria-label="${this._esc(this._t("move_folder_down"))}">↓</button>${folder.system ? "" : `<button data-edit-folder="${this._esc(folder.id)}">${this._esc(this._t("edit_folder"))}</button><button data-delete-folder="${this._esc(folder.id)}">${this._esc(this._t("delete_folder"))}</button>`}</span></div>`).join("") : `<p class="form-help">${this._esc(this._t("no_custom_folders"))}</p>`}</div>
       <button id="folder-create">＋ ${this._esc(this._t("new_folder"))}</button>
       <div class="contact-form-actions"><button id="folder-settings-cancel">${this._esc(this._t("cancel"))}</button><button class="primary" id="folder-settings-save">${this._esc(this._t("save"))}</button></div>
     </div>`;
@@ -4735,7 +4866,7 @@ class SmsGammuPanel extends HTMLElement {
     const manual = new Set(this._folderOptions.brands_manual || []);
     const excluded = new Set(this._folderOptions.brands_excluded || []);
     modal.innerHTML = `<div class="contact-form" style="padding:20px">
-      <div class="contact-form-header"><h2>🏷️ ${this._esc(this._t("brands_folder"))}</h2></div>
+      <div class="contact-form-header"><h2><ha-icon aria-hidden="true" icon="mdi:tag-outline"></ha-icon> ${this._esc(this._t("brands_folder"))}</h2></div>
       <label class="folder-editor-chat folder-editor-enabled"><input type="checkbox" id="brands-enabled-toggle" ${this._folderOptions.brands_enabled ? "checked" : ""}/> <span>${this._esc(this._t("enable_brands_folder"))}</span></label>
       <p class="form-help">${this._esc(this._t("brands_folder_help"))}</p>
       <div class="folder-editor-list">${this._contacts.map((chat) => { const checked = !excluded.has(chat.number) && (manual.has(chat.number) || this._isBrandChat(chat)); return `<label class="folder-editor-chat"><input type="checkbox" data-brand-number="${this._esc(chat.number)}" ${checked ? "checked" : ""}/><span>${this._esc(chat.contact_name || chat.number)}</span></label>`; }).join("")}</div>
@@ -4772,7 +4903,7 @@ class SmsGammuPanel extends HTMLElement {
       const isBrands = folder.id === "brands";
       const custom = !isPeople && !isBrands ? this._chatFolders.find((item) => item.id === folder.id) : null;
       const checked = isPeople ? this._isInPeopleFolder(contact) : isBrands ? brandSelected : Boolean(custom?.numbers?.includes(number));
-      return `<label class="chat-folder-menu-row"><input type="checkbox" data-menu-folder="${this._esc(folder.id)}" ${checked ? "checked" : ""}/><span>${folder.icon ? this._esc(folder.icon) + " " : ""}${this._esc(folder.name)}</span></label>`;
+      return `<label class="chat-folder-menu-row"><input type="checkbox" data-menu-folder="${this._esc(folder.id)}" ${checked ? "checked" : ""}/><span>${folder.system && folder.icon ? `<ha-icon icon="${folder.icon}"></ha-icon>` : this._esc(folder.icon || "") + " "}${this._esc(folder.name)}</span></label>`;
     }).join("");
     const menu = document.createElement("div");
     menu.className = mobile ? "chat-folder-menu chat-folder-menu-sheet" : "chat-folder-menu";
@@ -4780,11 +4911,11 @@ class SmsGammuPanel extends HTMLElement {
     const muteLabel = contact.is_muted ? this._t("notifications_on") : this._t("notifications_off");
     menu.innerHTML = `<div class="chat-folder-menu-track">
       <div class="chat-folder-menu-page chat-folder-menu-main">
-        <button class="chat-folder-menu-row" id="chat-action-folders"><span class="chat-folder-menu-icon">📁</span><span>${this._esc(this._t("add_to_folder"))}</span><span class="chat-folder-menu-chevron">›</span></button>
-        <button class="chat-folder-menu-row" id="chat-action-unread"><span class="chat-folder-menu-icon">${contact.unread > 0 ? "☑" : "☐"}</span><span>${this._esc(this._t(contact.unread > 0 ? "mark_read" : "mark_unread"))}</span></button>
-        <button class="chat-folder-menu-row" id="chat-action-pin"><span class="chat-folder-menu-icon">📌</span><span>${this._esc(pinLabel)}</span></button>
-        <button class="chat-folder-menu-row" id="chat-action-mute"><span class="chat-folder-menu-icon">${contact.is_muted ? "🔔" : "🔕"}</span><span>${this._esc(muteLabel)}</span></button>
-        <button class="chat-folder-menu-row danger" id="chat-action-delete"><span class="chat-folder-menu-icon">🗑</span><span>${this._esc(this._t("delete_msg"))}</span></button>
+        <button class="chat-folder-menu-row" id="chat-action-folders"><span class="chat-folder-menu-icon"><ha-icon aria-hidden="true" icon="mdi:folder-outline"></ha-icon></span><span>${this._esc(this._t("add_to_folder"))}</span><span class="chat-folder-menu-chevron">›</span></button>
+        <button class="chat-folder-menu-row" id="chat-action-unread"><span class="chat-folder-menu-icon"><ha-icon aria-hidden="true" icon="${contact.unread > 0 ? 'mdi:email-open-outline' : 'mdi:email-outline'}"></ha-icon></span><span>${this._esc(this._t(contact.unread > 0 ? "mark_read" : "mark_unread"))}</span></button>
+        <button class="chat-folder-menu-row" id="chat-action-pin"><span class="chat-folder-menu-icon"><ha-icon aria-hidden="true" icon="mdi:pin-outline"></ha-icon></span><span>${this._esc(pinLabel)}</span></button>
+        <button class="chat-folder-menu-row" id="chat-action-mute"><span class="chat-folder-menu-icon"><ha-icon aria-hidden="true" icon="${contact.is_muted ? 'mdi:bell-outline' : 'mdi:bell-off-outline'}"></ha-icon></span><span>${this._esc(muteLabel)}</span></button>
+        <button class="chat-folder-menu-row danger" id="chat-action-delete"><span class="chat-folder-menu-icon"><ha-icon aria-hidden="true" icon="mdi:delete-outline"></ha-icon></span><span>${this._esc(this._t("delete_msg"))}</span></button>
       </div>
       <div class="chat-folder-menu-page chat-folder-menu-folders">
         <button class="chat-folder-menu-row chat-folder-menu-back" id="chat-folder-back"><span class="chat-folder-menu-icon">‹</span><span>${this._esc(this._t("back"))}</span></button>
@@ -5000,7 +5131,7 @@ class SmsGammuPanel extends HTMLElement {
     modal.innerHTML = `<div class="contact-form" style="padding:20px">
       <div class="contact-form-header"><h2>${this._esc(folder ? this._t("edit_folder") : this._t("new_folder"))}</h2></div>
       <label class="folder-edit-field">${this._esc(this._t("folder_name"))}<input id="folder-name" maxlength="80" value="${this._esc(current.name)}" /></label>
-      <label class="folder-edit-field">${this._esc(this._t("folder_icon"))}<input id="folder-icon" maxlength="8" placeholder="📁" value="${this._esc(current.icon || "")}" /></label>
+      <label class="folder-edit-field">${this._esc(this._t("folder_icon"))}<input id="folder-icon" maxlength="8" placeholder="…" value="${this._esc(current.icon || "")}" /></label>
       ${folder ? `<label class="folder-edit-field">Позиция в списке папок<select id="folder-position">${folderTabs.map((item, index) => `<option value="${index}" ${index === currentPosition ? "selected" : ""}>${index + 1}. ${this._esc(item.name)}</option>`).join("")}</select></label>` : ""}
       <div class="folder-editor-list">${this._contacts.map((chat) => `<label class="folder-editor-chat"><input type="checkbox" data-folder-number="${this._esc(chat.number)}" ${selected.has(chat.number) ? "checked" : ""}/><span>${this._esc(chat.contact_name || chat.number)}</span></label>`).join("")}</div>
       <div class="contact-form-actions">${folder ? `<button class="danger" id="folder-delete">${this._esc(this._t("delete_folder"))}</button>` : ""}<button id="folder-cancel">${this._esc(this._t("cancel"))}</button><button class="primary" id="folder-save">${this._esc(this._t("save"))}</button></div>
@@ -5047,6 +5178,7 @@ class SmsGammuPanel extends HTMLElement {
     const inner = wrap.querySelector(".swipe-inner");
     inner.classList.add("snapping");
     inner.style.transform = "";
+    wrap.style.removeProperty("--swipe-progress");
     delete wrap.dataset.side;
     this._openSwipe = null;
   }
@@ -5061,11 +5193,15 @@ class SmsGammuPanel extends HTMLElement {
       let tracking = false, horizontal = false;
       const position = x => {
         wrap.dataset.side = x > 0 ? "left" : "right";
+        const progress = Math.min(1, Math.abs(x) / width);
+        wrap.style.setProperty("--swipe-progress", progress);
         inner.style.transform = `translateX(${x}px)`;
       };
       if (previous?.dataset.number === wrap.dataset.number) {
         this._openSwipe = wrap;
-        position((previous.dataset.side === "left" ? 1 : -1) * actions.offsetWidth);
+        width = actions.offsetWidth;
+        if (width) position((previous.dataset.side === "left" ? 1 : -1) * width);
+        else this._openSwipe = null;
       }
       inner.addEventListener("touchstart", event => {
         const touch = event.touches[0];
@@ -5120,9 +5256,9 @@ class SmsGammuPanel extends HTMLElement {
       const menu = document.createElement("div");
       menu.className = "msg-ctx-menu";
       menu.innerHTML = `
-        <div class="msg-ctx-item" data-action="copy">📋 ${this._t("copy")}</div>
-        <div class="msg-ctx-item" data-action="pin-message">${isMessagePinned ? "📌 Открепить сообщение" : "📍 Закрепить сообщение"}</div>
-        <div class="msg-ctx-item danger" data-action="delete">🗑 ${this._t("delete_msg")}</div>
+        <div class="msg-ctx-item" data-action="copy"><ha-icon aria-hidden="true" icon="mdi:content-copy"></ha-icon> ${this._t("copy")}</div>
+        <div class="msg-ctx-item" data-action="pin-message"><ha-icon icon="${isMessagePinned ? 'mdi:pin-off-outline' : 'mdi:pin-outline'}" aria-hidden="true"></ha-icon> ${this._t(isMessagePinned ? "unpin" : "pin")}</div>
+        <div class="msg-ctx-item danger" data-action="delete"><ha-icon aria-hidden="true" icon="mdi:delete-outline"></ha-icon> ${this._t("delete_msg")}</div>
       `;
 
       const rect = bubble.getBoundingClientRect();
@@ -5180,7 +5316,7 @@ class SmsGammuPanel extends HTMLElement {
             if (newStarred && meta) {
               const s = document.createElement("span");
               s.className = "star-icon"; s.style.fontSize = "11px"; s.style.marginRight = "2px";
-              s.textContent = "⭐";
+              s.innerHTML = '<ha-icon icon="mdi:star"></ha-icon>';
               meta.insertBefore(s, meta.firstChild);
             }
             // Перерендерим всегда чтобы звёздочка в шаблоне тоже обновилась
@@ -5214,7 +5350,7 @@ class SmsGammuPanel extends HTMLElement {
     sheet.style.cssText = "position:relative;width:min(720px,100%);max-height:min(85vh,760px);display:flex;flex-direction:column;background:var(--card,#202020);color:var(--text,#fff);border:1px solid var(--line,#444);border-radius:16px;overflow:hidden;box-shadow:0 16px 50px rgba(0,0,0,.5)";
     const head = document.createElement("div");
     head.style.cssText = "display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line,#444);font-weight:600";
-    head.innerHTML = `<span>📌 Закреплено ${pins.length}</span><button style="border:0;background:none;color:inherit;font-size:24px;cursor:pointer">×</button>`;
+    head.innerHTML = `<span><ha-icon aria-hidden="true" icon="mdi:pin-outline"></ha-icon> ${this._t("pinned_messages")} · ${pins.length}</span><button style="border:0;background:none;color:inherit;font-size:24px;cursor:pointer">×</button>`;
     const list = document.createElement("div");
     list.style.cssText = "overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px";
     let last = "";
@@ -5253,7 +5389,7 @@ class SmsGammuPanel extends HTMLElement {
     const manual = new Set(this._folderOptions.people_manual || []);
     const excluded = new Set(this._folderOptions.people_excluded || []);
     modal.innerHTML = `<div class="contact-form" style="padding:20px">
-      <div class="contact-form-header"><h2>👤 ${this._esc(this._t("people_folder"))}</h2></div>
+      <div class="contact-form-header"><h2><ha-icon aria-hidden="true" icon="mdi:account-outline"></ha-icon> ${this._esc(this._t("people_folder"))}</h2></div>
       <label class="folder-editor-chat folder-editor-enabled"><input type="checkbox" id="people-enabled-toggle" ${this._folderOptions.people_enabled ? "checked" : ""}/> <span>${this._esc(this._t("enable_people_folder"))}</span></label>
       <p class="form-help">${this._esc(this._t("people_folder_help"))}</p>
       <div class="folder-editor-list">${this._contacts.map((chat) => { const checked = !excluded.has(chat.number) && (manual.has(chat.number) || this._isInPeopleFolder(chat)); return `<label class="folder-editor-chat"><input type="checkbox" data-people-number="${this._esc(chat.number)}" ${checked ? "checked" : ""}/><span>${this._esc(chat.contact_name || chat.number)}</span></label>`; }).join("")}</div>
@@ -5303,10 +5439,10 @@ class SmsGammuPanel extends HTMLElement {
     }
     const descendingPins = [...pins].reverse();
     const current = descendingPins[this._pinnedCycle % descendingPins.length];
-    const jump = this.shadowRoot.getElementById("pinned-jump");
-    if (jump) jump.textContent = current?.text || "Закреплённое сообщение";
+    const jump = this.shadowRoot.getElementById("pinned-text");
+    if (jump) jump.textContent = current?.text || this._t("pinned_messages");
     const list = this.shadowRoot.getElementById("pinned-list");
-    if (list) { list.title = `Все закреплённые (${pins.length})`; list.setAttribute("aria-label", list.title); }
+    if (list) { list.title = `${this._t("pinned_messages")} (${pins.length})`; list.setAttribute("aria-label", list.title); }
   }
 
   _updateScrollBottomButton() {
@@ -5315,6 +5451,12 @@ class SmsGammuPanel extends HTMLElement {
     if (!area || !button) return;
     const away = area.scrollHeight - area.scrollTop - area.clientHeight;
     button.classList.toggle("visible", away > 180);
+  }
+
+  _finishChatEntry() {
+    this._openingChat?.forEach(animation => animation.cancel());
+    this._openingChat = null;
+    this.shadowRoot.getElementById("root").classList.remove("chat-swipe-preview");
   }
 
   _initChatGestures() {
@@ -5330,25 +5472,43 @@ class SmsGammuPanel extends HTMLElement {
     const root = this.shadowRoot?.getElementById("root");
 
     const mobile = () => window.matchMedia?.("(max-width: 580px)")?.matches !== false;
-    const reset = (animate = true) => {
-      const wasBack = mode === "back";
+    const contacts = root.querySelector(".contacts");
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    let settling = false;
+    const setProgress = progress => {
+      chat.style.transform = `translate3d(${progress * 100}%,0,0)`;
+      if (!reduced.matches) {
+        contacts.style.transform = `translate3d(${(progress - 1) * 22}%,0,0)`;
+        contacts.style.opacity = .68 + .32 * progress;
+      }
+    };
+    const reset = async (complete = false) => {
       this._chatGestureToken++;
       this._chatGestureMoved = false;
-      if (animate && wasBack) chat.style.transition = "transform .18s ease-out";
-      chat.style.transform = "";
-      root?.classList.remove("chat-swipe-preview");
-      setTimeout(() => {
-        if (wasBack) chat.style.transition = "";
-      }, animate ? 240 : 0);
+      const wasBack = mode === "back";
       mode = null;
+      if (!wasBack) return;
+      settling = true;
+      const target = complete ? 1 : 0;
+      const timing = { duration: reduced.matches ? 0 : 120 + 160 * Math.abs(target - backOffset), easing: "cubic-bezier(.2,.8,.25,1)" };
+      const layers = [chat, contacts];
+      const frames = layers.map(el => ({ transform: el.style.transform || "none", opacity: el.style.opacity || "1" }));
+      setProgress(target);
+      await Promise.allSettled(layers.map((el, i) => el.animate([frames[i], {
+        transform: el.style.transform || "none", opacity: el.style.opacity || "1",
+      }], timing).finished));
+      if (complete) this.shadowRoot.getElementById("back-btn").click();
+      root.classList.remove("chat-swipe-preview");
+      chat.style.transform = contacts.style.transform = contacts.style.opacity = "";
       backOffset = 0;
+      settling = false;
     };
     const begin = (event) => {
       const touch = event.touches?.[0] || event;
-      if (!mobile() || !this._activeNumber || !touch) return;
+      if (settling || !mobile() || !this._activeNumber || !touch) return;
       const target = event.target;
       if (target?.closest?.("a.msg-link")) { mode = "link"; return; }
-      if (target?.closest?.("textarea, input, button, .pinned-banner")) return;
+      if (target?.closest?.("textarea, input, button, .pinned-banner")) { mode = "native"; return; }
       startX = touch.clientX;
       startY = touch.clientY;
       mode = null;
@@ -5356,7 +5516,7 @@ class SmsGammuPanel extends HTMLElement {
     };
     const move = (event) => {
       const touch = event.touches?.[0] || event;
-      if (!mobile() || !this._activeNumber || !touch) return;
+      if (settling || !mobile() || !this._activeNumber || !touch) return;
       const dx = touch.clientX - startX;
       const dy = touch.clientY - startY;
       if (!mode) {
@@ -5375,7 +5535,8 @@ class SmsGammuPanel extends HTMLElement {
               bubble.__longPressTimer = null;
             }
           });
-          root?.classList.add("chat-swipe-preview");
+          this._finishChatEntry();
+          root.classList.add("chat-swipe-preview");
         } else {
           mode = "native";
         }
@@ -5383,37 +5544,24 @@ class SmsGammuPanel extends HTMLElement {
       if (mode === "back") {
         event.preventDefault();
         event.stopPropagation();
-        backOffset = Math.min(Math.max(1, chat.clientWidth) * 0.96, Math.max(0, dx));
-        chat.style.transform = `translate3d(${backOffset}px,0,0)`;
+        backOffset = Math.min(1, Math.max(0, dx / chat.clientWidth));
+        setProgress(backOffset);
       }
     };
     const end = () => {
-      if (mode === "back") {
-        const completed = backOffset >= Math.max(72, chat.clientWidth * 0.28);
-        if (completed) {
-          chat.classList.add("swipe-back-completing");
-          chat.style.transform = "translate3d(100%,0,0)";
-          setTimeout(() => {
-            this.shadowRoot.getElementById("back-btn")?.click();
-            chat.classList.remove("swipe-back-completing");
-            reset(false);
-          }, 180);
-        } else reset(true);
-      } else {
-        mode = null;
-      }
+      if (mode === "back") reset(backOffset >= .28);
+      else mode = null;
     };
     chat.addEventListener("touchstart", (event) => { if (!pointerActive) begin(event); }, { capture: true, passive: true });
     chat.addEventListener("touchmove", (event) => { if (!pointerActive) move(event); }, { capture: true, passive: false });
     chat.addEventListener("touchend", () => { if (!pointerActive) end(); }, { capture: true, passive: true });
-    chat.addEventListener("touchcancel", () => { if (!pointerActive) reset(true); }, { capture: true, passive: true });
+    chat.addEventListener("touchcancel", () => { if (!pointerActive) reset(); }, { capture: true, passive: true });
     // Pointer Events are more reliable in modern iOS/Android WebViews. Keep
     // touch listeners above as a fallback for older embedded browsers, but
     // never process both streams for the same gesture.
     chat.addEventListener("pointerdown", (event) => {
       if (event.pointerType !== "touch" || pointerActive) return;
       pointerActive = true;
-      if (!event.target?.closest?.("a.msg-link")) chat.setPointerCapture?.(event.pointerId);
       begin(event);
     }, { capture: true, passive: true });
     chat.addEventListener("pointermove", (event) => {
@@ -5427,8 +5575,26 @@ class SmsGammuPanel extends HTMLElement {
     chat.addEventListener("pointercancel", (event) => {
       if (event.pointerType !== "touch" || !pointerActive) return;
       pointerActive = false;
-      reset(true);
+      reset();
     }, { capture: true, passive: true });
+  }
+
+  _showScrollDate(area) {
+    const badge = this.shadowRoot.querySelector(".floating-date");
+    const dates = this._dateDividers;
+    const top = area.getBoundingClientRect().top + (area.classList.contains("has-pinned-banner") ? 62 : 0);
+    let lo = 0, hi = dates.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (dates[mid].getBoundingClientRect().bottom <= top) lo = mid + 1;
+      else hi = mid;
+    }
+    clearTimeout(this._dateTimer);
+    const visible = lo > 0 && area.scrollHeight - area.clientHeight - area.scrollTop > 4;
+    badge.classList.toggle("visible", visible);
+    if (!visible) return;
+    badge.textContent = dates[lo - 1].textContent;
+    this._dateTimer = setTimeout(() => badge.classList.remove("visible"), 850);
   }
 
   _renderMessages() {
@@ -5452,6 +5618,9 @@ class SmsGammuPanel extends HTMLElement {
     const sendBar = this.shadowRoot.getElementById("send-bar");
 
     if (!this._activeNumber) {
+      this._dateDividers = [];
+      this._messageView = null;
+      this.shadowRoot.querySelector(".floating-date").classList.remove("visible");
       this.shadowRoot.getElementById("pinned-banner")?.classList.remove("visible");
       this.shadowRoot.getElementById("scroll-bottom-btn")?.classList.remove("visible");
       area.classList.remove("has-pinned-banner");
@@ -5477,7 +5646,7 @@ class SmsGammuPanel extends HTMLElement {
     const contact = this._contacts.find((c) => c.number === this._activeNumber);
     const count = contact?.total ?? this._messages.length;
     titleEl && (titleEl.textContent = contact?.contact_name || this._activeNumber);
-    subEl && (subEl.textContent = this._t("messages_count", count));
+    if (subEl) subEl.textContent = this._loadingChat ? this._t("loading_status") : this._t("messages_count", count);
     if (profileAvatar) {
       const avatar = this._avatarFor(contact);
       const brand = avatar ? "" : this._brandLogoFor(contact);
@@ -5504,42 +5673,71 @@ class SmsGammuPanel extends HTMLElement {
     const pinnedBanner = this.shadowRoot.getElementById("pinned-banner");
     if (pinnedBanner) {
       pinnedBanner.classList.toggle("visible", pinned.length > 0);
-      const jump = this.shadowRoot.getElementById("pinned-jump");
+      const jump = this.shadowRoot.getElementById("pinned-text");
       const list = this.shadowRoot.getElementById("pinned-list");
       const item = pinned[this._pinnedCycle % Math.max(1, pinned.length)];
-      if (jump) jump.textContent = item?.text || "Закреплённое сообщение";
-      if (list) { list.title = `Все закреплённые (${pinned.length})`; list.setAttribute("aria-label", list.title); }
+      if (jump) jump.textContent = item?.text || this._t("pinned_messages");
+      if (list) { list.title = `${this._t("pinned_messages")} (${pinned.length})`; list.setAttribute("aria-label", list.title); }
     }
     area.classList.toggle("has-pinned-banner", pinned.length > 0);
 
-    if (this._messages.length === 0) {
-      area.innerHTML = `<div class="empty"><p>Нет сообщений</p></div>`;
+    if (this._loadingChat === this._activeNumber) {
+      this._messageView = null;
+      this._dateDividers = [];
+      area.innerHTML = this._loadingRows(5);
       return;
     }
-
+    const messages = this._starFilterActive ? this._messages.filter(m => m.is_starred) : this._messages;
+    const previous = this._messageView;
+    const sameView = previous && previous.number === this._activeNumber &&
+      previous.starred === this._starFilterActive && !this._firstRender;
+    const signature = JSON.stringify([this._locale?.code, this._fmtDateLabel(messages.at(-1)?.date), messages]);
+    if (sameView && previous.signature === signature) return;
+    this._messageView = {
+      number: this._activeNumber, starred: this._starFilterActive, signature,
+      lastId: messages.at(-1)?.id ?? 0,
+    };
+    if (!messages.length) {
+      this._dateDividers = [];
+      this.shadowRoot.querySelector(".floating-date").classList.remove("visible");
+      this._firstRender = false;
+      area.innerHTML = `<div class="empty"><p>${this._esc(this._openChatError || this._t("no_messages"))}</p></div>`;
+      return;
+    }
+    const oldTop = area.scrollTop;
+    const atBottom = area.scrollHeight - oldTop - area.clientHeight < 80;
+    const appended = sameView && messages.at(-1).id > previous.lastId;
+    const labels = messages.map(m => this._fmtDateLabel(m.date));
+    const grouped = messages.map((m, i) => {
+      if (!i || labels[i] !== labels[i-1] || m.direction !== messages[i-1].direction) return false;
+      const gap = Date.parse(m.date) - Date.parse(messages[i-1].date);
+      return gap >= 0 && gap <= 300000;
+    });
     let html = "";
-    let lastLabel = "";
-    const _msgs = this._starFilterActive ? this._messages.filter(m => m.is_starred) : this._messages;
-    for (const m of _msgs) {
-      const label = this._fmtDateLabel(m.date);
-      if (label !== lastLabel) {
-        html += `<div class="date-divider"><span>${this._esc(label)}</span></div>`;
-        lastLabel = label;
+    for (const [i, m] of messages.entries()) {
+      if (labels[i] && labels[i] !== labels[i-1]) {
+        html += `<div class="date-divider"><span>${this._esc(labels[i])}</span></div>`;
       }
       const isOut = m.direction === "out";
+      const arrival = appended && m.id > previous.lastId;
       html += `
-        <div class="msg-bubble ${isOut ? "outgoing" : (!m.is_read ? "unread" : "")}" data-id="${m.id}" data-starred="${m.is_starred ? '1' : '0'}" data-message-pinned="${m.is_message_pinned ? '1' : '0'}">
+        <div class="msg-bubble ${isOut ? "outgoing" : (!m.is_read ? "unread" : "")}${grouped[i] ? " grouped" : ""}${grouped[i+1] ? " group-next" : ""}${arrival ? " msg-new" : ""}" data-id="${m.id}" data-starred="${m.is_starred ? '1' : '0'}" data-message-pinned="${m.is_message_pinned ? '1' : '0'}">
           <div class="msg-text">${linkifyMessage(m.text, (value) => this._esc(value))}</div>
           <div class="msg-meta">
             ${!isOut && !m.is_read ? '<span class="msg-unread-dot"></span>' : ""}
-            ${m.is_message_pinned ? '<span style="font-size:11px;margin-right:2px">📌</span>' : ''}${m.is_starred ? '<span style="font-size:11px;margin-right:2px">⭐</span>' : ''}<span class="msg-date">${this._formatFull(m.date)}</span>
-            ${isOut ? '<span style="font-size:11px;color:rgba(255,255,255,.7)">✓</span>' : ""}
+            ${m.is_message_pinned ? '<span style="font-size:11px;margin-right:2px"><ha-icon aria-hidden="true" icon="mdi:pin-outline"></ha-icon></span>' : ''}${m.is_starred ? '<span style="font-size:11px;margin-right:2px"><ha-icon aria-hidden="true" icon="mdi:star"></ha-icon></span>' : ''}<span class="msg-date">${this._formatFull(m.date)}</span>
+            ${isOut ? '<span style="font-size:11px;color:rgba(255,255,255,.7)"><ha-icon aria-hidden="true" icon="mdi:check"></ha-icon></span>' : ""}
           </div>
         </div>`;
     }
     area.innerHTML = html;
+    this._dateDividers = area.querySelectorAll(".date-divider");
     if (!this._pinnedScrollBound) {
-      area.addEventListener("scroll", () => { this._updatePinnedBanner(); this._updateScrollBottomButton(); }, { passive: true });
+      area.addEventListener("scroll", () => {
+        this._updatePinnedBanner();
+        this._updateScrollBottomButton();
+        this._showScrollDate(area);
+      }, { passive: true });
       this._pinnedScrollBound = true;
     }
     requestAnimationFrame(() => { this._updatePinnedBanner(); this._updateScrollBottomButton(); });
@@ -5608,10 +5806,22 @@ class SmsGammuPanel extends HTMLElement {
 
 
     // Скроллим вниз при первом открытии чата или если пользователь уже внизу
-    const isAtBottom = area.scrollHeight - area.scrollTop - area.clientHeight < 80;
-    if (this._firstRender || isAtBottom) {
-      area.scrollTop = area.scrollHeight;
-      this._firstRender = false;
+    area.scrollTop = !sameView || atBottom ? area.scrollHeight : oldTop;
+    this._firstRender = false;
+    if (appended && atBottom && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const shift = Math.min(area.scrollTop - oldTop, area.clientHeight);
+      if (shift > 0) {
+        const bounds = area.getBoundingClientRect();
+        const visible = [];
+        for (const row of Array.from(area.children).reverse()) {
+          if (row.getBoundingClientRect().bottom < bounds.top - shift) break;
+          if (!row.classList.contains("msg-new")) visible.push(row);
+        }
+        for (const row of visible) {
+          row.animate([{ transform: `translateY(${shift}px)` }, { transform: "translateY(0)" }],
+            { duration: 250, easing: "cubic-bezier(.2,.8,.25,1)" });
+        }
+      }
     }
   }
 }

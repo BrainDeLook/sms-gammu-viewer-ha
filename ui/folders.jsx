@@ -59,7 +59,7 @@ function FolderTabs({ panel, tabs, active }) {
   return <div className="folder-tab-shell">
     <div className="folder-tab-scroll" ref={rail} onScroll={e => panel._folderScrollLeft = e.currentTarget.scrollLeft}>
       <span className="glass-lens" aria-hidden="true" ref={lens}/>
-      {tabs.map(({id, icon, name}) => <button key={id} data-folder-id={id}
+      {tabs.map(({id, icon, name, unread, system}) => <button key={id} data-folder-id={id}
         aria-pressed={id === active} className={"folder-tab" + (id === active ? " active" : "")}
         onPointerDown={e => {
           cancel();
@@ -81,11 +81,15 @@ function FolderTabs({ panel, tabs, active }) {
         onClick={() => {
           if (held.current === id) return;
           panel._selectFolder(id);
-        }}>{icon ? icon + " " : ""}{name}</button>)}
-      <button className="folder-tab add" id="folder-add" title={panel._t("new_folder")} onClick={() => panel._openFolderEditor()}>＋</button>
+        }}>
+        {system && icon ? <ha-icon icon={icon} aria-hidden="true"/> : icon}
+        {name}
+        {unread > 0 && <span className="folder-count" aria-label={String(unread)}>{unread > 99 ? "99+" : unread}</span>}
+      </button>)}
+      <button className="folder-tab add" id="folder-add" title={panel._t("new_folder")} aria-label={panel._t("new_folder")} onClick={() => panel._openFolderEditor()}><ha-icon icon="mdi:plus" aria-hidden="true"/></button>
     </div>
     <div className="folder-tab-actions">
-      <button className="folder-tab add" id="folder-settings" title={panel._t("folder_settings")} onClick={() => panel._openFolderSettings()}>⚙</button>
+      <button className="folder-tab add" id="folder-settings" title={panel._t("folder_settings")} aria-label={panel._t("folder_settings")} onClick={() => panel._openFolderSettings()}><ha-icon icon="mdi:cog-outline" aria-hidden="true"/></button>
     </div>
   </div>;
 }
