@@ -1,0 +1,13 @@
+{
+  "private": true,
+  "scripts": {
+    "build": "esbuild folders.jsx --bundle --minify --format=esm --legal-comments=linked --outfile=../custom_components/sms_gammu_viewer/frontend/folders.mjs"
+  },
+  "dependencies": {
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  },
+  "devDependencies": {
+    "esbuild": "0.27.3"
+  }
+}

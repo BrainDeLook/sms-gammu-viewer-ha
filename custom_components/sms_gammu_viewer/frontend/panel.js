@@ -3,6 +3,7 @@
  * i18n: add your language by creating locales/{code}.js and a PR
  */
 
+import { mountFolders } from "./folders.mjs";
 import { linkifyMessage } from "./message_links.mjs";
 import { installSidebarResize } from "./sidebar_resize.mjs";
 import { signalPercent } from "./signal_percent.mjs";
@@ -162,7 +163,22 @@ const CSS = `
   .signal-dot.mid { background: #ff9800; }
 
   .contact-list {
+    display: flex;
+    flex-direction: column;
     flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .folder-viewport {
+    position: relative;
+    flex: 1;
+    overflow: hidden;
+  }
+  .contact-items {
+    position: absolute;
+    inset: 0;
+    overflow-x: hidden;
+    overflow-anchor: none;
     overflow-y: auto;
     /* Keep pull-to-refresh and rubber-band overscroll inside the SMS panel. */
     overscroll-behavior-y: contain;
@@ -171,12 +187,11 @@ const CSS = `
     scrollbar-width: none;
     -ms-overflow-style: none;
     padding-bottom: calc(80px + var(--safe-area-inset-bottom, 0px));
-    position: relative;
     -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 60px), transparent 100%);
     mask-image: linear-gradient(to bottom, black calc(100% - 60px), transparent 100%);
   }
-  .contact-list::-webkit-scrollbar { display: none; width: 0; height: 0; }
-  .contact-list.folder-swipe-lock { touch-action: none; overscroll-behavior: none; overflow-y: hidden; }
+  .contact-items::-webkit-scrollbar { display: none; width: 0; height: 0; }
+  .folder-swipe-lock .contact-items { touch-action: none; overscroll-behavior: none; overflow-y: hidden; }
 
 
   .swipe-wrap { position: relative; overflow: hidden; border-bottom: 0.5px solid var(--line); background: var(--card); }
@@ -185,7 +200,7 @@ const CSS = `
     .swipe-wrap { border-bottom: none; margin-bottom: 6px; }
     .swipe-wrap:last-child { margin-bottom: 0; }
     .swipe-inner { border: 1px solid var(--line); border-radius: 22px; }
-    .contact-list { padding-bottom: calc(90px + var(--safe-area-inset-bottom, 0px)); }
+    .contact-items { padding-bottom: calc(90px + var(--safe-area-inset-bottom, 0px)); }
     .contact-scroll-chrome { display: contents; }
   }
   @media (min-width: 581px) {
@@ -1276,6 +1291,80 @@ const CSS = `
   }
   .menu-btn:hover { background: rgba(0,0,0,.06); }
   .menu-btn.visible { display: inline-flex; }
+  :host {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --frost: color-mix(in srgb, var(--card) 78%, transparent);
+    --rim: color-mix(in srgb, var(--text) 10%, transparent);
+    --shine: inset 0 1px 0 #ffffff42, inset 0 -1px 0 #0000000a;
+    --lift: var(--shine), 0 5px 18px #091c3e17;
+    --spring: cubic-bezier(.22, 1.35, .36, 1);
+  }
+  .contacts, .chat {
+    background:
+      radial-gradient(ellipse at 2% 0%, color-mix(in srgb, var(--accent) 15%, transparent), transparent 60%),
+      radial-gradient(ellipse at 95% 95%, #8883f51a, transparent 62%), var(--bg);
+  }
+  .contacts-header, .contact-scroll-chrome, .swipe-wrap { background: transparent; border: 0; }
+  .contacts-header-row h2 { font-size: 24px; letter-spacing: -.7px; }
+  .search, .folder-tab-shell, .chat-header, .send-input, .scroll-bottom-btn,
+  .chat-folder-menu, .msg-ctx-menu, .contact-modal, .profile-action-icon {
+    background: var(--frost);
+    border: 1px solid var(--rim);
+    box-shadow: var(--lift);
+    -webkit-backdrop-filter: blur(20px) saturate(155%);
+    backdrop-filter: blur(20px) saturate(155%);
+  }
+  .search, .send-input { border-radius: 24px; font-size: 16px; }
+  .search { padding: 9px 15px; }
+  .search:focus, .send-input:focus { border-color: var(--accent); }
+  .folder-tabs { display: block; padding: 6px 10px 10px; }
+  .folder-tab-shell { margin: 0; padding: 4px; border-radius: 28px; gap: 2px; }
+  .folder-tab-scroll { position: relative; gap: 1px; padding: 0; isolation: isolate; }
+  .folder-tab, .folder-tab.active, .folder-tab:active {
+    background: transparent; border: 0; box-shadow: none; padding: 9px 11px;
+    font-weight: 550; color: var(--sub);
+  }
+  .folder-tab.active { color: var(--text); }
+  .glass-lens {
+    position: absolute; inset: 0 auto 0 0; pointer-events: none; z-index: -1;
+    border-radius: 30px; background: color-mix(in srgb, var(--accent) 20%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+    box-shadow: var(--shine), inset 1px 1px 5px #ffffff38;
+    transition: transform .36s var(--spring), width .32s var(--spring);
+  }
+  .swipe-wrap { margin: 0 9px 5px; border-radius: 20px; }
+  .swipe-inner.contact-item {
+    padding: 11px 12px; border-radius: inherit; border: 1px solid var(--rim);
+    background-color: color-mix(in srgb, var(--card) 94%, var(--bg)) !important;
+    box-shadow: var(--shine);
+  }
+  .swipe-inner.contact-item:is(:hover,.active) {
+    background-color: color-mix(in srgb, var(--accent) 16%, var(--card)) !important;
+  }
+  .chat-header { border-width: 0 0 1px; box-shadow: var(--shine); }
+  .msg-bubble { background: var(--frost); border-radius: 21px 21px 21px 6px; box-shadow: var(--lift); }
+  .msg-bubble.outgoing { background: linear-gradient(155deg,#147bec,#0561d3); border-radius: 21px 21px 6px 21px; }
+  .msg-text { font-size: 15px; line-height: 1.42; }
+  .fab, .send-btn {
+    --tint: #0876e6;
+    background: linear-gradient(150deg,#ffffff38,transparent 58%), color-mix(in srgb,var(--tint) 89%,transparent);
+    border: 1px solid #ffffff50; box-shadow: var(--shine), 0 6px 18px #06183838;
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    transition: transform .32s var(--spring), opacity .2s;
+  }
+  .fab-call { --tint: #139953; }
+  .fab:active, .send-btn:enabled:active, .profile-action:active { transform: scale(.9); }
+  .msg-ctx-menu, .chat-folder-menu { border-radius: 22px; animation: glass-open .24s var(--spring); }
+  @keyframes glass-open { from { opacity: 0; scale: .93; } }
+  @media (prefers-reduced-motion: reduce) {
+    .glass-lens, .folder-tab, .fab, .send-btn, .msg-ctx-menu, .chat-folder-menu,
+    .contact-items { transition: none !important; animation: none !important; }
+  }
+  @media (prefers-reduced-transparency: reduce), (update: slow) {
+    :host { --frost: var(--card); }
+    * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  }
+
 `;
 
 class SmsGammuPanel extends HTMLElement {
@@ -1324,6 +1413,7 @@ class SmsGammuPanel extends HTMLElement {
     this._brandPickerContact = null;
     this._chatFolders = [];
     this._activeFolderId = "all";
+    this._folderOffsets = new Map();
     this._folderOptions = { show_all: true, people_enabled: false, brands_enabled: false, brands_manual: [], brands_excluded: [], people_manual: [], people_excluded: [], folder_order: [] };
     this._folderScrollLeft = 0;
     this._pinnedCycle = 0;
@@ -1402,6 +1492,7 @@ class SmsGammuPanel extends HTMLElement {
   }
 
   connectedCallback() {
+    if (this._ready) this._renderFolders();
     this._onLocationChanged ||= () => this._openChatLink();
     window.addEventListener("location-changed", this._onLocationChanged);
     window.addEventListener("popstate", this._onLocationChanged);
@@ -1474,6 +1565,8 @@ class SmsGammuPanel extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this._folderView?.unmount();
+    this._folderView = null;
     this._resizeCleanup?.();
     if (this._onLocationChanged) window.removeEventListener("location-changed", this._onLocationChanged);
     window.removeEventListener("popstate", this._onLocationChanged);
@@ -2184,14 +2277,14 @@ class SmsGammuPanel extends HTMLElement {
       .replace(/'/g, "&#39;");
   }
 
-  _filteredContacts() {
+  _filteredContacts(folderId = this._activeFolderId) {
     let contacts = this._contacts;
-    if (this._activeFolderId === "brands") {
+    if (folderId === "brands") {
       contacts = contacts.filter((contact) => this._isInBrandsFolder(contact));
-    } else if (this._activeFolderId === "people") {
+    } else if (folderId === "people") {
       contacts = contacts.filter((contact) => this._isInPeopleFolder(contact));
-    } else if (this._activeFolderId !== "all") {
-      const folder = this._chatFolders.find((item) => item.id === this._activeFolderId);
+    } else if (folderId !== "all") {
+      const folder = this._chatFolders.find((item) => item.id === folderId);
       const numbers = new Set(folder?.numbers || []);
       contacts = contacts.filter((c) => numbers.has(c.number));
     }
@@ -3455,6 +3548,8 @@ class SmsGammuPanel extends HTMLElement {
 
   _render() {
     this._resizeCleanup?.();
+    this._folderView?.unmount();
+    this._folderView = null;
     this.shadowRoot.innerHTML = `
       <style>${CSS}</style>
       <div class="root" id="root">
@@ -3502,7 +3597,9 @@ class SmsGammuPanel extends HTMLElement {
               <div class="status-bar" id="status-bar">${this._t("loading_status")}</div>
               <div class="folder-tabs" id="folder-tabs"></div>
             </div>
-            <div class="contact-items" id="contact-items"></div>
+            <div class="folder-viewport">
+              <div class="contact-items" id="contact-items"></div>
+            </div>
           </div>
 
           <button class="fab" id="fab-new-chat" title="New message">
@@ -3918,6 +4015,19 @@ class SmsGammuPanel extends HTMLElement {
     if (brandLoading) return;
     if (!skipFolders) this._renderFolders();
 
+    const previous = list.dataset.folderId;
+    if (previous && !list.dataset.searching && list.clientHeight) {
+      this._folderOffsets.set(previous, Math.max(0, list.scrollTop));
+    }
+    const searching = Boolean(this._search.trim());
+    const changed = previous !== this._activeFolderId || searching !== Boolean(list.dataset.searching);
+    list.dataset.folderId = this._activeFolderId;
+    list.dataset.searching = searching ? "1" : "";
+    this._renderContactItems(list, this._activeFolderId);
+    if (changed) list.scrollTop = searching ? 0 : this._folderOffsets.get(this._activeFolderId) ?? 0;
+  }
+
+  _renderContactItems(list, folderId, preview = false) {
     // Локальная сортировка: закреплённые вверху
     this._contacts.sort((a, b) => (b.is_pinned ? 1 : 0) - (a.is_pinned ? 1 : 0) || new Date(b.last_activity) - new Date(a.last_activity));
 
@@ -3926,7 +4036,7 @@ class SmsGammuPanel extends HTMLElement {
       return;
     }
 
-    const items = this._filteredContacts();
+    const items = this._filteredContacts(folderId);
     if (items.length === 0) {
       list.innerHTML = `<div class="empty" style="height:120px"><p>${
         this._search ? this._t("nothing_found") : this._t("no_messages")
@@ -3972,6 +4082,8 @@ class SmsGammuPanel extends HTMLElement {
         </div>
       </div>
     `).join("");
+
+    if (preview) return;
 
     // Восстанавливаем открытые свайпы после перерендера
     const prevSnap = new Map();
@@ -4130,86 +4242,13 @@ class SmsGammuPanel extends HTMLElement {
     });
   }
 
-  _renderFolders() {
+  _renderFolders(selected) {
     const host = this.shadowRoot.getElementById("folder-tabs");
     if (!host) return;
-    const previousScroller = host.querySelector(".folder-tab-scroll");
-    const scrollLeft = previousScroller ? previousScroller.scrollLeft : this._folderScrollLeft;
     const tabs = this._folderTabDefinitions();
-    if (!tabs.some((item) => item.id === this._activeFolderId)) this._activeFolderId = tabs[0]?.id || "all";
-    host.innerHTML = `<div class="folder-tab-shell"><div class="folder-tab-scroll">${tabs.map((folder) => `
-      <button class="folder-tab ${this._activeFolderId === folder.id ? "active" : ""}" data-folder-id="${this._esc(folder.id)}">
-        ${folder.icon ? this._esc(folder.icon) + " " : ""}${this._esc(folder.name)}
-      </button>`).join("")}<button class="folder-tab add" id="folder-add" title="${this._esc(this._t("new_folder"))}">＋</button></div><div class="folder-tab-actions"><button class="folder-tab add" id="folder-settings" title="${this._esc(this._t("folder_settings"))}">⚙</button></div></div>`;
-    const newScroller = host.querySelector(".folder-tab-scroll");
-    if (newScroller) {
-      newScroller.scrollLeft = scrollLeft;
-      this._folderScrollLeft = scrollLeft;
-    }
-    host.style.removeProperty("top");
-    host.querySelectorAll("[data-folder-id]").forEach((button) => button.addEventListener("click", () => {
-      if (button.dataset.longpress === "1") { button.dataset.longpress = "0"; return; }
-      const previous = host.querySelector(".folder-tab.active");
-      previous?.classList.remove("active");
-      button.classList.add("active");
-      this._activeFolderId = button.dataset.folderId;
-      this._renderContacts(true);
-    }));
-    host.querySelectorAll("[data-folder-id]").forEach((button) => {
-      let timer = null;
-      const openPressedFolder = () => {
-        const id = button.dataset.folderId;
-        // "Все чаты" is a view, not an editable folder.
-        if (id === "all") return;
-        const folder = this._chatFolders.find((item) => item.id === id);
-        if (folder) this._openFolderEditor(folder);
-        else if (id === "brands") this._openBrandsEditor();
-        else if (id === "people") this._openPeopleEditor();
-        else this._openFolderSettings();
-      };
-      button.addEventListener("pointerdown", (event) => {
-        if (event.pointerType === "mouse" && event.button !== 0) return;
-        if (button.dataset.folderId === "all") return;
-        if (event.pointerType !== "mouse") event.preventDefault();
-        button.classList.add("pressing");
-        timer = setTimeout(() => {
-          button.dataset.longpress = "1";
-          window.getSelection?.()?.removeAllRanges?.();
-          fireHaptic("medium");
-          openPressedFolder();
-        }, 550);
-      });
-      const cancel = () => { if (timer) clearTimeout(timer); timer = null; button.classList.remove("pressing"); };
-      button.addEventListener("pointerup", cancel);
-      button.addEventListener("pointercancel", cancel);
-      button.addEventListener("pointerleave", cancel);
-      button.addEventListener("contextmenu", (event) => {
-        event.preventDefault();
-        cancel();
-        openPressedFolder();
-      });
-    });
-    const folderScroller = host.querySelector(".folder-tab-scroll");
-    folderScroller?.addEventListener("wheel", (event) => {
-      if (!folderScroller || folderScroller.scrollWidth <= folderScroller.clientWidth) return;
-      const delta = Math.abs(event.deltaY) > Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
-      if (!delta) return;
-      event.preventDefault();
-      folderScroller.scrollLeft += delta;
-      this._folderScrollLeft = folderScroller.scrollLeft;
-    }, { passive: false });
-    folderScroller?.addEventListener("scroll", () => {
-      this._folderScrollLeft = folderScroller.scrollLeft;
-    }, { passive: true });
-    host.querySelector("#folder-add")?.addEventListener("click", () => this._openFolderEditor());
-    host.querySelector("#folder-settings")?.addEventListener("click", () => this._openFolderSettings());
-    host.querySelectorAll("[data-folder-id]:not([data-folder-id=all])").forEach((button) => {
-      button.addEventListener("dblclick", () => {
-        const folder = this._chatFolders.find((item) => item.id === button.dataset.folderId);
-        if (folder) this._openFolderEditor(folder);
-        else if (button.dataset.folderId === "brands") this._openBrandsEditor();
-      });
-    });
+    if (!tabs.some(tab => tab.id === this._activeFolderId)) this._activeFolderId = tabs[0]?.id || "all";
+    this._folderView ??= mountFolders(host, this);
+    this._folderView.render(tabs, selected ?? this._activeFolderId);
   }
 
   _initFolderSwipe() {
@@ -4240,18 +4279,13 @@ class SmsGammuPanel extends HTMLElement {
       const nextId = tabs[(current + (direction < 0 ? 1 : -1) + tabs.length) % tabs.length]?.id;
       if (!nextId || nextId === previewFolderId) return;
       removePreview();
-      const savedActive = this._activeFolderId;
       const holder = document.createElement("div");
-      holder.id = "contact-items";
       holder.className = "contact-items folder-swipe-preview";
-      holder.style.cssText = `position:absolute;left:0;right:0;top:${currentItems.offsetTop}px;pointer-events:none;z-index:3;transform:translate3d(${direction < 0 ? list.clientWidth : -list.clientWidth}px,0,0)`;
-      currentItems.removeAttribute("id");
-      list.appendChild(holder);
-      this._activeFolderId = nextId;
-      this._renderContacts(true);
-      this._activeFolderId = savedActive;
-      holder.removeAttribute("id");
-      currentItems.id = "contact-items";
+      holder.inert = true;
+      holder.style.transform = `translate3d(${direction < 0 ? list.clientWidth : -list.clientWidth}px,0,0)`;
+      this._renderContactItems(holder, nextId, true);
+      currentItems.after(holder);
+      holder.scrollTop = this._search.trim() ? 0 : this._folderOffsets.get(nextId) ?? 0;
       preview = holder;
       previewFolderId = nextId;
     };
@@ -4302,7 +4336,6 @@ class SmsGammuPanel extends HTMLElement {
           horizontalIntent = true;
           verticalIntent = false;
           list.classList.add("folder-swipe-lock");
-          preparePreview(dx < 0 ? -1 : 1);
         } else {
           verticalIntent = ay > ax * 1.35;
           return;
@@ -4318,9 +4351,9 @@ class SmsGammuPanel extends HTMLElement {
         currentItems.style.transition = "none";
         currentItems.style.transform = `translate3d(${offsetX}px,0,0)`;
       }
+      const direction = offsetX < 0 ? -1 : 1;
+      preparePreview(direction);
       if (preview) {
-        const width = Math.max(1, list.clientWidth);
-        const direction = offsetX < 0 ? -1 : 1;
         preview.style.transition = "none";
         preview.style.transform = `translate3d(${offsetX + (direction < 0 ? width : -width)}px,0,0)`;
       }
@@ -4344,11 +4377,8 @@ class SmsGammuPanel extends HTMLElement {
       if (tabs.length < 2) { removePreview(); return; }
       const current = Math.max(0, tabs.findIndex((tab) => tab.id === this._activeFolderId));
       const next = (current + (dx < 0 ? 1 : -1) + tabs.length) % tabs.length;
-      this._activeFolderId = tabs[next].id;
-      const folderHost = this.shadowRoot.getElementById("folder-tabs");
-      folderHost?.querySelectorAll("[data-folder-id]").forEach((tab) => {
-        tab.classList.toggle("active", tab.dataset.folderId === this._activeFolderId);
-      });
+      const nextFolder = tabs[next].id;
+      this._renderFolders(nextFolder);
       animating = true;
       if (currentItems) {
         currentItems.style.transition = "transform .18s ease-out";
@@ -4360,7 +4390,8 @@ class SmsGammuPanel extends HTMLElement {
       }
       setTimeout(() => {
         removePreview();
-        this._renderContacts(true);
+        if (this._activeFolderId === tabs[current].id) this._activeFolderId = nextFolder;
+        this._renderContacts();
         const fresh = items();
         if (fresh) { fresh.style.transition = "none"; fresh.style.transform = "translate3d(0,0,0)"; requestAnimationFrame(() => { fresh.style.transition = ""; }); }
         animating = false;
