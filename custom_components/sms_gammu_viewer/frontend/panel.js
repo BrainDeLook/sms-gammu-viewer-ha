@@ -1330,7 +1330,8 @@ const CSS = `
   .pb-item:hover, .msg-ctx-item:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
   .msg-ctx-item.danger { color: var(--danger); }
   @media (max-width: 580px) {
-    .contacts { background: var(--bg); }
+    /* Keep the iOS safe area continuous with both mobile headers. */
+    :host, .contacts, .chat-header { background: var(--bg); }
     .list-search { border-bottom: 0; }
     .search { background: var(--card); pointer-events: auto; }
     .list-tools { opacity: var(--tools-opacity, 1); }
