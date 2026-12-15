@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const source = fs.readFileSync(require('node:path').join(__dirname, '../custom_components/sms_gammu_viewer/frontend/panel.js'), 'utf8');
 
-test('mobile search opens on the first return to the top but not on folder restoration', () => {
+test('mobile search follows native scroll in both directions and keeps folder offsets', () => {
   const events = {};
   const scroller = {
     scrollTop: 0, style: { setProperty() {} },
@@ -17,32 +17,38 @@ test('mobile search opens on the first return to the top but not on folder resto
   const nodes = {
     '#contact-items': scroller, '.list-tools': tools,
     '.contact-scroll-chrome': { offsetHeight: 100, style: {} },
-    '.folder-viewport': { style: {} },
   };
   const list = { dataset: {}, style: { setProperty() {} }, querySelector: key => nodes[key], addEventListener() {} };
   const method = source.slice(source.indexOf('  _initFolderSwipe() {'), source.indexOf('  _folderTabDefinitions() {'));
   const Panel = vm.runInNewContext(`(class { ${method} })`, {
     window: { matchMedia: () => ({ matches: true }), addEventListener() {} },
     ResizeObserver: class { constructor(fn) { this.observe = fn; } },
-    cancelAnimationFrame() {},
   });
   const panel = new Panel();
   panel.shadowRoot = { getElementById: () => list };
+  panel._toolsHeight = 0;
+  panel._folderOffsets = new Map([['deep', 120]]);
+  panel._search = '';
   panel._initFolderSwipe();
-  scroller.scrollTop = 180;
-  events.scroll();
-  events.touchstart({ touches: [{ clientX: 20, clientY: 100 }] });
-  scroller.scrollTop = 0.4;
-  events.scroll();
-  assert.equal(tools.style.opacity, '0');
-  scroller.scrollTop = 0;
-  events.scroll();
-  assert.equal(tools.style.opacity, '1');
-  scroller.scrollTop = 40;
-  events.scroll();
-  assert.equal(tools.style.opacity, '0');
-  scroller.scrollTop = 0;
+  assert.equal(scroller.scrollTop, 60);
+  assert.equal(panel._folderScrollTop('empty'), 60);
+  assert.equal(panel._folderScrollTop('deep'), 180);
+  for (const [top, opacity] of [[180, 0], [60, 0], [45, .25], [30, .5], [45, .25], [15, .75], [0, 1]]) {
+    scroller.scrollTop = top;
+    events.scroll();
+    assert.equal(Number(tools.style.opacity), opacity);
+    assert.equal(nodes['.contact-scroll-chrome'].style.transform, `translate3d(0,${-Math.min(60, top)}px,0)`);
+  }
+  assert.equal(panel._folderScrollTop('empty'), 0);
+  scroller.scrollTop = panel._folderScrollTop('deep');
   panel._syncListHeader();
-  events.scroll();
   assert.equal(tools.style.opacity, '0');
+  assert.equal(panel._folderScrollTop('empty'), 60);
+  scroller.scrollTo = ({top}) => { scroller.scrollTop = top; };
+  scroller.scrollTop = 13;
+  events.scrollend();
+  assert.equal(scroller.scrollTop, 0);
+  scroller.scrollTop = 48;
+  events.scrollend();
+  assert.equal(scroller.scrollTop, 60);
 });

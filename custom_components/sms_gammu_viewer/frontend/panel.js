@@ -1402,7 +1402,7 @@ const CSS = `
     :host, .contacts, .chat-header { background: var(--bg); }
     .list-search { border-bottom: 0; }
     .search { background: var(--card); pointer-events: auto; }
-    .contact-scroll-chrome, .folder-viewport { will-change: transform; }
+    .contact-scroll-chrome { will-change: transform; }
     .list-tools.collapsed { visibility: hidden; }
     .search, .send-input { font-size: 16px; }
     .contact-list { position: relative; }
@@ -1412,13 +1412,17 @@ const CSS = `
     }
     .folder-tabs { position: relative; top: 0; pointer-events: auto; }
     .contact-items {
-      /* The shared header moves independently of every folder's scrollTop. */
-      --fade-end: var(--tabs-height, 52px);
-      padding-top: var(--fade-end);
+      --fade-end: calc(var(--tabs-height, 52px) + var(--visible-tools, 0px));
+      padding-top: calc(var(--tabs-height, 52px) + var(--tools-height, 0px));
       --list-mask: linear-gradient(to bottom, transparent calc(var(--fade-end) - 9px),
         black calc(var(--fade-end) + var(--fade-depth, 0px)), black calc(100% - 60px), transparent);
       -webkit-mask-image: var(--list-mask);
       mask-image: var(--list-mask);
+    }
+    /* Short and empty folders still need one header's worth of native scroll. */
+    .contact-items::after {
+      content: ""; position: absolute; pointer-events: none;
+      top: 100%; left: 0; width: 1px; height: var(--tools-height, 0px);
     }
     /* Clip sliding rows at the list edge, beyond the rounded card margins. */
     .swipe-wrap { overflow: visible; margin: 0 9px 6px; border-radius: 18px; background: transparent; }
@@ -1480,6 +1484,7 @@ class SmsGammuPanel extends HTMLElement {
     this._chatFolders = [];
     this._activeFolderId = "all";
     this._folderOffsets = new Map();
+    this._toolsHeight = 0;
     this._folderOptions = { show_all: true, people_enabled: false, brands_enabled: false, brands_manual: [], brands_excluded: [], people_manual: [], people_excluded: [], folder_order: [] };
     this._folderScrollLeft = 0;
     this._pinnedCycle = 0;
@@ -4146,7 +4151,7 @@ class SmsGammuPanel extends HTMLElement {
 
     const previous = list.dataset.folderId;
     if (previous && !list.dataset.searching && list.clientHeight) {
-      this._folderOffsets.set(previous, Math.max(0, list.scrollTop));
+      this._folderOffsets.set(previous, Math.max(0, list.scrollTop - this._toolsHeight));
     }
     const searching = Boolean(this._search.trim());
     const changed = previous !== this._activeFolderId || searching !== Boolean(list.dataset.searching);
@@ -4178,7 +4183,7 @@ class SmsGammuPanel extends HTMLElement {
         row.animate([from, { opacity: 1, transform: "translateY(0)" }], { duration: 280, easing: "cubic-bezier(.2,.8,.25,1)" });
       }
     }
-    if (changed) list.scrollTop = searching ? 0 : this._folderOffsets.get(this._activeFolderId) ?? 0;
+    if (changed) list.scrollTop = this._folderScrollTop(this._activeFolderId);
     this._syncListHeader();
   }
 
@@ -4407,50 +4412,28 @@ class SmsGammuPanel extends HTMLElement {
     let slides = [];
     const scroller = list.querySelector("#contact-items");
     const header = list.querySelector(".contact-scroll-chrome");
-    const viewport = list.querySelector(".folder-viewport");
     const tools = list.querySelector(".list-tools");
     const search = tools.querySelector(".search");
     const mobile = window.matchMedia("(max-width: 580px)");
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let toolsHeight = 0;
-    let expanded = false;
-    let reveal = 0;
-    let frame = 0;
-    let pull = null;
-    const paintHeader = fraction => {
-      reveal = fraction;
-      // Transform the two layers directly. Inherited CSS variables invalidate every row.
-      const offset = toolsHeight * fraction;
-      header.style.transform = mobile.matches ? `translate3d(0,${offset - toolsHeight}px,0)` : "";
-      viewport.style.transform = mobile.matches ? `translate3d(0,${offset}px,0)` : "";
-      tools.style.opacity = mobile.matches ? String(fraction) : "";
-      tools.classList.toggle("collapsed", fraction === 0);
-    };
-    const settleHeader = open => {
-      expanded = open;
-      cancelAnimationFrame(frame);
-      const from = reveal;
-      const target = open ? 1 : 0;
-      if (from === target || reducedMotion.matches) {
-        paintHeader(target);
-        return;
-      }
-      const start = performance.now();
-      const duration = 110 + 110 * Math.abs(target - from);
-      const tick = now => {
-        const progress = Math.min(1, Math.max(0, (now - start) / duration));
-        paintHeader(target + (from - target) * (1 - progress) ** 3);
-        if (progress < 1) frame = requestAnimationFrame(tick);
-      };
-      frame = requestAnimationFrame(tick);
+    let visible = 0;
+    this._folderScrollTop = id => {
+      const offset = this._search.trim() ? 0 : this._folderOffsets.get(id) ?? 0;
+      return this._toolsHeight + offset - (offset ? 0 : visible);
     };
     const syncFade = pane => {
-      pane.style.setProperty("--fade-depth", Math.min(18, Math.max(0, pane.scrollTop)) + "px");
+      const top = pane.scrollTop - this._toolsHeight;
+      pane.style.setProperty("--fade-depth", Math.min(18, Math.max(0, top)) + "px");
+      pane.style.setProperty("--visible-tools", Math.max(0, -top) + "px");
     };
-    let lastTop = 0;
     this._syncListHeader = () => {
-      // Restoring a folder offset must never toggle search.
-      lastTop = Math.max(0, scroller.scrollTop);
+      // The list itself owns the full travel, including momentum and reversals.
+      const height = this._toolsHeight;
+      const hidden = Math.max(0, Math.min(height, scroller.scrollTop));
+      visible = height - hidden;
+      header.style.transform = height ? `translate3d(0,${-hidden}px,0)` : "";
+      tools.style.opacity = height ? String(visible / height) : "";
+      tools.classList.toggle("collapsed", height > 0 && !visible);
       syncFade(scroller);
     };
     this._listHeaderObserver?.disconnect();
@@ -4459,9 +4442,15 @@ class SmsGammuPanel extends HTMLElement {
       if (this._openSwipe && !this._openSwipe.querySelector(".swipe-actions-left").offsetWidth) {
         this._swipeClose(this._openSwipe);
       }
-      toolsHeight = tools.offsetHeight;
-      list.style.setProperty("--tabs-height", header.offsetHeight - toolsHeight + "px");
-      paintHeader(reveal);
+      const height = mobile.matches ? tools.offsetHeight : 0;
+      const previous = this._toolsHeight;
+      const offset = scroller.scrollTop - previous;
+      list.style.setProperty("--tabs-height", header.offsetHeight - tools.offsetHeight + "px");
+      if (previous !== height) {
+        this._toolsHeight = height;
+        list.style.setProperty("--tools-height", height + "px");
+        scroller.scrollTop = offset < 0 ? height * (1 + offset / previous) : height + offset;
+      }
       this._syncListHeader();
     });
     this._observeListHeader = () => {
@@ -4469,62 +4458,16 @@ class SmsGammuPanel extends HTMLElement {
       this._listHeaderObserver.observe(tools);
     };
     this._observeListHeader();
-    scroller.addEventListener("scroll", () => {
-      if (mobile.matches && !search.matches(":focus") && !pull?.dragging &&
-          !horizontalIntent && !animating) {
-        const top = scroller.scrollTop;
-        // Native scrolling can reach the edge during the drag or its momentum.
-        // Folder restoration already synchronizes lastTop before this event.
-        if (!expanded && lastTop > 0 && top <= 0) settleHeader(true);
-        else if (expanded && top > lastTop) settleHeader(false);
-      }
-      this._syncListHeader();
-    }, { passive: true });
-
-    // A gesture starting at the edge controls the reveal directly.
-    scroller.addEventListener("touchstart", event => {
-      if (!mobile.matches || animating || event.touches.length !== 1 || search.matches(":focus")) return;
-      const touch = event.touches[0];
-      if (scroller.scrollTop <= 0 || expanded) {
-        pull = { x: touch.clientX, y: touch.clientY, dragging: false };
-      }
-    }, { passive: true });
-    scroller.addEventListener("touchmove", event => {
-      if (!pull || event.touches.length !== 1) return;
-      const touch = event.touches[0];
-      const dx = touch.clientX - pull.x;
-      const dy = touch.clientY - pull.y;
-      if (!pull.dragging) {
-        if (Math.max(Math.abs(dx), Math.abs(dy)) < 6) return;
-        if (Math.abs(dx) >= Math.abs(dy) || (expanded ? dy >= 0 : dy <= 0)) {
-          pull = null;
-          return;
-        }
-        // Keep native upward scrolling on long lists, including momentum.
-        if (expanded && scroller.scrollHeight > scroller.clientHeight) {
-          pull = null;
-          settleHeader(false);
-          return;
-        }
-        cancelAnimationFrame(frame);
-        pull.dragging = true;
-        pull.from = reveal;
-      }
-      if (event.cancelable) event.preventDefault();
-      paintHeader(Math.max(0, Math.min(1, pull.from + dy / toolsHeight)));
-    }, { passive: false });
-    for (const type of ["touchend", "touchcancel"]) {
-      scroller.addEventListener(type, event => {
-        if (!pull) return;
-        // A short drag can end before the browser delivers its first touchmove.
-        const end = event.changedTouches[0];
-        if (event.cancelable && (pull.dragging || Math.abs(end.clientY - pull.y) > 8)) {
-          event.preventDefault();
-        }
-        if (pull.dragging) settleHeader(type === "touchcancel" ? expanded : reveal >= .5);
-        pull = null;
-      }, { passive: false });
-    }
+    scroller.addEventListener("scroll", this._syncListHeader, { passive: true });
+    scroller.addEventListener("scrollend", () => {
+      const height = this._toolsHeight;
+      const top = scroller.scrollTop;
+      if (top <= 0 || top >= height || horizontalIntent || animating) return;
+      scroller.scrollTo({
+        top: top < height / 2 || search.matches(":focus") ? 0 : height,
+        behavior: reducedMotion.matches ? "instant" : "smooth",
+      });
+    });
 
     const removePreview = () => {
       preview?.remove();
@@ -4569,7 +4512,7 @@ class SmsGammuPanel extends HTMLElement {
       scroller.after(holder);
       previewSource = scroller.firstChild;
       previewDirection = direction;
-      holder.scrollTop = this._search.trim() ? 0 : this._folderOffsets.get(nextId) ?? 0;
+      holder.scrollTop = this._folderScrollTop(nextId);
       syncFade(holder);
       preview = holder;
       previewFolderId = nextId;
@@ -4650,7 +4593,7 @@ class SmsGammuPanel extends HTMLElement {
         this._activeFolderId = previewFolderId;
         // A poll or search may have refreshed the list during the gesture.
         if (previewSource === scroller.firstChild) {
-          if (!scroller.dataset.searching) this._folderOffsets.set(currentFolder, Math.max(0, scroller.scrollTop));
+          if (!scroller.dataset.searching) this._folderOffsets.set(currentFolder, Math.max(0, scroller.scrollTop - this._toolsHeight));
           const top = preview.scrollTop;
           scroller.dataset.folderId = previewFolderId;
           scroller.replaceChildren(...preview.childNodes);
