@@ -61,9 +61,11 @@ const CSS = `
     --text:     var(--primary-text-color, #111);
     --sub:      var(--secondary-text-color, #666);
     --line:     var(--divider-color, rgba(0,0,0,.1));
-    --unread-bg:     rgba(3,169,244,.08);
-    --unread-border: #03a9f4;
-    --danger:   #e53935;
+    --unread-bg:     color-mix(in srgb, var(--accent) 8%, transparent);
+    --unread-border: var(--accent);
+    --danger:   var(--error-color, #e53935);
+    --border:   var(--line);
+    --spring:   cubic-bezier(.22, 1.25, .36, 1);
     background: var(--card);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -201,21 +203,33 @@ const CSS = `
     .swipe-wrap:last-child { margin-bottom: 0; }
     .swipe-inner { border: 1px solid var(--line); border-radius: 22px; }
     .contact-items { padding-bottom: calc(90px + var(--safe-area-inset-bottom, 0px)); }
-    .contact-scroll-chrome { display: contents; }
   }
   @media (min-width: 581px) {
     .swipe-actions-left, .swipe-actions-right { display: none !important; }
     .swipe-inner { transform: none !important; transition: none !important; cursor: pointer; }
   }
   .swipe-wrap:last-child { border-bottom: none; }
-  .swipe-actions-left { position: absolute; left: 0; top: 0; bottom: 0; width: 160px; display: flex; align-items: center; gap: 8px; padding: 0 10px; box-sizing: border-box; background: var(--card); z-index: 1; opacity: 0; }
-  .swipe-actions-right { position: absolute; right: 0; top: 0; bottom: 0; width: 160px; display: flex; align-items: center; gap: 8px; padding: 0 10px; box-sizing: border-box; background: var(--card); z-index: 1;  opacity: 0; }
-  .swipe-btn { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 8px 4px; font-size: 11px; font-weight: 500; color: #fff; border: none; border-radius: 12px; cursor: pointer; }
-  .swipe-btn span { min-width: 0; max-width: 100%; text-align: center; overflow-wrap: anywhere; }
-  .swipe-btn.read { background: #378ADD; }
-  .swipe-btn.pin { background: #1D9E75; }
-  .swipe-btn.mute { background: #888780; }
-  .swipe-btn.swipe-del { background: #E24B4A; }
+  .swipe-actions-left, .swipe-actions-right {
+    position: absolute; top: 0; bottom: 0; width: min(176px, 60%); display: flex;
+    gap: 5px; visibility: hidden; border-radius: inherit;
+    pointer-events: none; transition: visibility 0s .25s;
+  }
+  .swipe-actions-left { left: 0; padding-right: 6px; }
+  .swipe-actions-right { right: 0; padding-left: 6px; }
+  .swipe-wrap[data-side="left"] .swipe-actions-left,
+  .swipe-wrap[data-side="right"] .swipe-actions-right { visibility: visible; pointer-events: auto; transition: none; }
+  .swipe-btn {
+    flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 4px; padding: 3px; font: inherit; font-size: 11px; font-weight: 500;
+    color: color-mix(in srgb, var(--action-color) 45%, var(--text)); background: color-mix(in srgb, var(--action-color) 16%, var(--card));
+    border: 0; border-radius: inherit; cursor: pointer;
+  }
+  .swipe-btn:active { background: color-mix(in srgb, var(--action-color) 28%, var(--card)); }
+  .swipe-btn span { max-width: 100%; text-align: center; overflow-wrap: anywhere; }
+  .swipe-btn.read { --action-color: var(--accent); }
+  .swipe-btn.pin { --action-color: var(--success-color, #388e3c); }
+  .swipe-btn.mute { --action-color: var(--sub); }
+  .swipe-btn.swipe-del { --action-color: var(--danger); }
   .swipe-inner { position: relative; z-index: 2; background-color: var(--card) !important; will-change: transform; }
   /* A long press opens the chat-folder menu.  Keep the browser from starting
      its native text-selection gesture while the press is pending. */
@@ -232,7 +246,7 @@ const CSS = `
     pointer-events: none; animation: chat-press-in .14s ease-out;
   }
   @keyframes chat-press-in { from { opacity: 0; } to { opacity: 1; } }
-  .swipe-inner.active { background-color: rgba(3,169,244,.1) !important; }
+  .swipe-inner.active { background-color: color-mix(in srgb, var(--accent) 14%, var(--card)) !important; }
   .swipe-inner.snapping { transition: transform 0.25s ease; }
   .contact-item {
     display: flex;
@@ -551,7 +565,7 @@ const CSS = `
   }
 
   .msg-ctx-menu {
-    position: absolute; z-index: 999;
+    position: fixed; z-index: 9999;
     animation: ctx-in .15s ease;
     background: var(--card); border: 1px solid var(--line);
     border-radius: 14px; overflow: hidden;
@@ -1291,81 +1305,55 @@ const CSS = `
   }
   .menu-btn:hover { background: rgba(0,0,0,.06); }
   .menu-btn.visible { display: inline-flex; }
-  :host {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    --frost: color-mix(in srgb, var(--card) 78%, transparent);
-    --rim: color-mix(in srgb, var(--text) 10%, transparent);
-    --shine: inset 0 1px 0 #ffffff42, inset 0 -1px 0 #0000000a;
-    --lift: var(--shine), 0 5px 18px #091c3e17;
-    --spring: cubic-bezier(.22, 1.35, .36, 1);
+  .folder-tabs { display: block; padding: 4px 10px 8px; }
+  .folder-tab-shell {
+    margin: 0; padding: 3px; gap: 2px; border-radius: 24px;
+    background: var(--card); border: 1px solid var(--line);
   }
-  .contacts, .chat {
-    background:
-      radial-gradient(ellipse at 2% 0%, color-mix(in srgb, var(--accent) 15%, transparent), transparent 60%),
-      radial-gradient(ellipse at 95% 95%, #8883f51a, transparent 62%), var(--bg);
-  }
-  .contacts-header, .contact-scroll-chrome, .swipe-wrap { background: transparent; border: 0; }
-  .contacts-header-row h2 { font-size: 24px; letter-spacing: -.7px; }
-  .search, .folder-tab-shell, .chat-header, .send-input, .scroll-bottom-btn,
-  .chat-folder-menu, .msg-ctx-menu, .contact-modal, .profile-action-icon {
-    background: var(--frost);
-    border: 1px solid var(--rim);
-    box-shadow: var(--lift);
-    -webkit-backdrop-filter: blur(20px) saturate(155%);
-    backdrop-filter: blur(20px) saturate(155%);
-  }
-  .search, .send-input { border-radius: 24px; font-size: 16px; }
-  .search { padding: 9px 15px; }
-  .search:focus, .send-input:focus { border-color: var(--accent); }
-  .folder-tabs { display: block; padding: 6px 10px 10px; }
-  .folder-tab-shell { margin: 0; padding: 4px; border-radius: 28px; gap: 2px; }
   .folder-tab-scroll { position: relative; gap: 1px; padding: 0; isolation: isolate; }
   .folder-tab, .folder-tab.active, .folder-tab:active {
-    background: transparent; border: 0; box-shadow: none; padding: 9px 11px;
-    font-weight: 550; color: var(--sub);
+    background: transparent; border: 0; box-shadow: none; padding: 8px 10px; font-weight: 500;
   }
-  .folder-tab.active { color: var(--text); }
   .glass-lens {
     position: absolute; inset: 0 auto 0 0; pointer-events: none; z-index: -1;
-    border-radius: 30px; background: color-mix(in srgb, var(--accent) 20%, transparent);
-    border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
-    box-shadow: var(--shine), inset 1px 1px 5px #ffffff38;
+    border-radius: 24px; background: color-mix(in srgb, var(--accent) 15%, transparent);
     transition: transform .36s var(--spring), width .32s var(--spring);
   }
-  .swipe-wrap { margin: 0 9px 5px; border-radius: 20px; }
-  .swipe-inner.contact-item {
-    padding: 11px 12px; border-radius: inherit; border: 1px solid var(--rim);
-    background-color: color-mix(in srgb, var(--card) 94%, var(--bg)) !important;
-    box-shadow: var(--shine);
+  .search:focus, .send-input:focus { border-color: var(--accent); }
+  .fab:active, .send-btn:enabled:active, .profile-action:active { transform: scale(.94); }
+  .fab-call, .signal-dot { background: var(--success-color, #4caf50); }
+  .signal-dot.bad { background: var(--danger); }
+  .signal-dot.mid { background: var(--warning-color, #ff9800); }
+  .pb-item:hover, .msg-ctx-item:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+  .msg-ctx-item.danger { color: var(--danger); }
+  @media (max-width: 580px) {
+    .contacts { background: var(--bg); }
+    .contacts-header, .status-bar { background: var(--card); }
+    .search, .send-input { font-size: 16px; }
+    .contact-list { position: relative; }
+    .contact-scroll-chrome {
+      position: absolute; inset: 0 0 auto; background: transparent; pointer-events: none;
+      transform: translateY(calc(0px - var(--collapsed, 0px)));
+    }
+    .folder-tabs { position: relative; top: 0; pointer-events: auto; }
+    .contact-items {
+      padding-top: var(--chrome-height, 68px);
+      --fade-end: calc(var(--chrome-height, 68px) - var(--collapsed, 0px));
+      --list-mask: linear-gradient(to bottom, transparent calc(var(--fade-end) - 9px),
+        black calc(var(--fade-end) + var(--fade-depth, 0px)), black calc(100% - 60px), transparent);
+      -webkit-mask-image: var(--list-mask);
+      mask-image: var(--list-mask);
+    }
+    .swipe-wrap { margin: 0 9px 6px; border-radius: 18px; background: transparent; }
+    .swipe-inner.contact-item { border-radius: inherit; padding: 11px 12px; }
   }
-  .swipe-inner.contact-item:is(:hover,.active) {
-    background-color: color-mix(in srgb, var(--accent) 16%, var(--card)) !important;
-  }
-  .chat-header { border-width: 0 0 1px; box-shadow: var(--shine); }
-  .msg-bubble { background: var(--frost); border-radius: 21px 21px 21px 6px; box-shadow: var(--lift); }
-  .msg-bubble.outgoing { background: linear-gradient(155deg,#147bec,#0561d3); border-radius: 21px 21px 6px 21px; }
-  .msg-text { font-size: 15px; line-height: 1.42; }
-  .fab, .send-btn {
-    --tint: #0876e6;
-    background: linear-gradient(150deg,#ffffff38,transparent 58%), color-mix(in srgb,var(--tint) 89%,transparent);
-    border: 1px solid #ffffff50; box-shadow: var(--shine), 0 6px 18px #06183838;
-    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-    transition: transform .32s var(--spring), opacity .2s;
-  }
-  .fab-call { --tint: #139953; }
-  .fab:active, .send-btn:enabled:active, .profile-action:active { transform: scale(.9); }
-  .msg-ctx-menu, .chat-folder-menu { border-radius: 22px; animation: glass-open .24s var(--spring); }
-  @keyframes glass-open { from { opacity: 0; scale: .93; } }
   @media (prefers-reduced-motion: reduce) {
-    .glass-lens, .folder-tab, .fab, .send-btn, .msg-ctx-menu, .chat-folder-menu,
-    .contact-items { transition: none !important; animation: none !important; }
-  }
-  @media (prefers-reduced-transparency: reduce), (update: slow) {
-    :host { --frost: var(--card); }
-    * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+    .glass-lens, .folder-tab, .swipe-inner, .contact-items { transition: none !important; }
   }
 
 `;
+
+const CHAT_SWIPE_EDGE = 48;
 
 class SmsGammuPanel extends HTMLElement {
   constructor() {
@@ -1493,6 +1481,7 @@ class SmsGammuPanel extends HTMLElement {
 
   connectedCallback() {
     if (this._ready) this._renderFolders();
+    this._observeListHeader?.();
     this._onLocationChanged ||= () => this._openChatLink();
     window.addEventListener("location-changed", this._onLocationChanged);
     window.addEventListener("popstate", this._onLocationChanged);
@@ -1565,6 +1554,7 @@ class SmsGammuPanel extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this._listHeaderObserver?.disconnect();
     this._folderView?.unmount();
     this._folderView = null;
     this._resizeCleanup?.();
@@ -4010,7 +4000,7 @@ class SmsGammuPanel extends HTMLElement {
     const scrollList = this.shadowRoot.getElementById("contact-list");
     const list = this.shadowRoot.getElementById("contact-items");
     if (!scrollList || !list) return;
-    const brandLoading = !this._status || (this._status.use_brand_logos && !this._brandReady);
+    const brandLoading = !this._status || (Boolean(this._status.use_brand_logos) && !this._brandReady);
     scrollList.classList.toggle("brand-loading", brandLoading);
     if (brandLoading) return;
     if (!skipFolders) this._renderFolders();
@@ -4023,8 +4013,10 @@ class SmsGammuPanel extends HTMLElement {
     const changed = previous !== this._activeFolderId || searching !== Boolean(list.dataset.searching);
     list.dataset.folderId = this._activeFolderId;
     list.dataset.searching = searching ? "1" : "";
+    if (changed || !this._contacts.length) this._openSwipe = null;
     this._renderContactItems(list, this._activeFolderId);
     if (changed) list.scrollTop = searching ? 0 : this._folderOffsets.get(this._activeFolderId) ?? 0;
+    this._syncListHeader();
   }
 
   _renderContactItems(list, folderId, preview = false) {
@@ -4038,6 +4030,7 @@ class SmsGammuPanel extends HTMLElement {
 
     const items = this._filteredContacts(folderId);
     if (items.length === 0) {
+      if (!preview) this._openSwipe = null;
       list.innerHTML = `<div class="empty" style="height:120px"><p>${
         this._search ? this._t("nothing_found") : this._t("no_messages")
       }</p></div>`;
@@ -4085,39 +4078,12 @@ class SmsGammuPanel extends HTMLElement {
 
     if (preview) return;
 
-    // Восстанавливаем открытые свайпы после перерендера
-    const prevSnap = new Map();
-    if (this._swipeState) {
-      this._swipeState.forEach((val, wrap) => {
-        if (val !== 0) {
-          const num = wrap.dataset?.number;
-          if (num) prevSnap.set(num, val);
-        }
-      });
-    }
     this._initSwipe(list);
     // Показываем кнопки пина для закреплённых чатов напрямую через JS
     list.querySelectorAll(".swipe-inner.pinned-active .pin-hover-btn").forEach(btn => {
       btn.style.opacity = "1";
       btn.style.color = "var(--accent)";
     });
-    if (prevSnap.size) {
-      list.querySelectorAll(".swipe-wrap").forEach(wrap => {
-        const snap = prevSnap.get(wrap.dataset.number);
-        if (snap) {
-          const inner = wrap.querySelector(".swipe-inner");
-          if (inner) {
-            inner.style.transform = `translateX(${snap}px)`;
-            const actL = wrap.querySelector(".swipe-actions-left");
-            const actR = wrap.querySelector(".swipe-actions-right");
-            if (actL) actL.style.opacity = snap > 0 ? "1" : "0";
-            if (actR) actR.style.opacity = snap < 0 ? "1" : "0";
-          }
-          this._swipeState.set(wrap, snap);
-        }
-      });
-    }
-
     list.querySelectorAll(".swipe-inner").forEach((el) => {
       const pinBtn = el.querySelector(".pin-hover-btn");
       if (pinBtn && !el.classList.contains("pinned-active")) {
@@ -4169,10 +4135,8 @@ class SmsGammuPanel extends HTMLElement {
         if (e.target.closest(".swipe-btn")) return;
         if (this._suppressNextChatClick) { this._suppressNextChatClick = false; return; }
         const wrap = el.closest(".swipe-wrap");
-        const snapVal = this._swipeState?.get(wrap) || 0;
-        if (snapVal !== 0) {
-          // Свайп открыт — закрываем по клику
-          this._swipeClose(wrap);
+        if (this._openSwipe) {
+          this._swipeClose(this._openSwipe);
           return;
         }
         this._selectContact(wrap.dataset.number);
@@ -4259,19 +4223,47 @@ class SmsGammuPanel extends HTMLElement {
     let startY = 0;
     let tracking = false;
     let horizontalIntent = false;
-    let verticalIntent = false;
     let offsetX = 0;
     let animating = false;
     let preview = null;
     let previewFolderId = null;
-    const items = () => list.querySelector("#contact-items");
+    const scroller = list.querySelector("#contact-items");
+    const header = list.querySelector(".contact-scroll-chrome");
+    const status = list.querySelector("#status-bar");
+    let statusHeight = 0;
+    const syncFade = pane => {
+      const top = Math.max(0, pane.scrollTop);
+      const collapse = Math.min(statusHeight, top);
+      pane.style.setProperty("--fade-depth", Math.min(18, top - collapse) + "px");
+      return collapse;
+    };
+    this._syncListHeader = () => {
+      list.style.setProperty("--collapsed", syncFade(scroller) + "px");
+    };
+    this._listHeaderObserver?.disconnect();
+    this._listHeaderObserver = new ResizeObserver(() => {
+      if (!header.offsetHeight) return;
+      if (this._openSwipe && !this._openSwipe.querySelector(".swipe-actions-left").offsetWidth) {
+        this._swipeClose(this._openSwipe);
+      }
+      statusHeight = status.offsetHeight;
+      list.style.setProperty("--chrome-height", header.offsetHeight + "px");
+      this._syncListHeader();
+    });
+    this._observeListHeader = () => {
+      this._listHeaderObserver.observe(header);
+      this._listHeaderObserver.observe(status);
+    };
+    this._observeListHeader();
+    scroller.addEventListener("scroll", this._syncListHeader, { passive: true });
+
     const removePreview = () => {
       preview?.remove();
       preview = null;
       previewFolderId = null;
     };
     const preparePreview = (direction) => {
-      const currentItems = items();
+      const currentItems = scroller;
       if (!currentItems) return;
       const tabs = this._folderTabDefinitions();
       if (tabs.length < 2) return;
@@ -4286,29 +4278,24 @@ class SmsGammuPanel extends HTMLElement {
       this._renderContactItems(holder, nextId, true);
       currentItems.after(holder);
       holder.scrollTop = this._search.trim() ? 0 : this._folderOffsets.get(nextId) ?? 0;
+      holder.style.setProperty("--collapsed", syncFade(holder) + "px");
       preview = holder;
       previewFolderId = nextId;
     };
     const reset = () => {
-      tracking = false; horizontalIntent = false; verticalIntent = false; offsetX = 0;
+      tracking = false; horizontalIntent = false; offsetX = 0;
       list.classList.remove("folder-swipe-lock");
     };
-    const begin = (x, y, target, pointerId = null) => {
+    const begin = (x, y, target) => {
       if (animating || tracking) return;
-      if (this._swipeState && [...this._swipeState.values()].some((value) => value !== 0)) return;
-      if (target?.closest?.(".folder-tabs")) return;
-      const rect = list.getBoundingClientRect();
-      // Chat actions own only the 44px edge strips. Folder navigation owns
-      // the entire area between them, so a swipe feels available everywhere
-      // without stealing the edge gestures of individual chats.
-      const chatSwipeEdge = 48;
-      if (x < rect.left + chatSwipeEdge || x > rect.right - chatSwipeEdge) return;
+      if (this._openSwipe || target.closest(".folder-tabs") || this._folderTabDefinitions().length < 2) return;
+      const row = target.closest(".swipe-wrap");
+      if (row && this._isChatSwipeEdge(row, x)) return;
       startX = x; startY = y;
       tracking = true;
       horizontalIntent = false;
-      verticalIntent = false;
       offsetX = 0;
-      if (pointerId != null) list.setPointerCapture?.(pointerId);
+
     };
     const move = (x, y, event) => {
       if (!tracking || animating) return;
@@ -4318,35 +4305,15 @@ class SmsGammuPanel extends HTMLElement {
         const ax = Math.abs(dx);
         const ay = Math.abs(dy);
         if (ax < 6 && ay < 6) return;
-        // Decide the axis from the live gesture, not from whether the list
-        // has finished its previous inertial vertical scroll.  A little
-        // vertical drift is normal on touch screens, so wait for a clear
-        // horizontal lead before taking ownership of the gesture.
-        // Allow the horizontal axis to win even after a vertical fling has
-        // already started.  Telegram-style navigation treats a decisive
-        // sideways displacement as a takeover instead of waiting for the
-        // vertical scroll to settle completely.
-        // Match Telegram's two-stage axis validation: capture very early only
-        // when X is clearly dominant; otherwise wait for about 10px of total
-        // movement and require an almost-horizontal direction.  This keeps
-        // ordinary vertical chat scrolling from accidentally changing tabs.
-        const earlyHorizontal = ax >= 4 && ax > ay * 1.8;
-        const settledHorizontal = ax >= 10 && ax >= ay * 0.9;
-        if (earlyHorizontal || settledHorizontal) {
-          horizontalIntent = true;
-          verticalIntent = false;
-          list.classList.add("folder-swipe-lock");
-        } else {
-          verticalIntent = ay > ax * 1.35;
-          return;
-        }
+        if (ay >= ax) { reset(); return; }
+        horizontalIntent = true;
+        list.classList.add("folder-swipe-lock");
       }
-      event.preventDefault();
+      if (event.cancelable) event.preventDefault();
       event.stopPropagation();
-      if (Math.abs(dx) < Math.abs(dy) * 0.80) return;
       const width = Math.max(1, list.clientWidth);
       offsetX = Math.max(-width * 0.92, Math.min(width * 0.92, dx));
-      const currentItems = items();
+      const currentItems = scroller;
       if (currentItems) {
         currentItems.style.transition = "none";
         currentItems.style.transform = `translate3d(${offsetX}px,0,0)`;
@@ -4363,14 +4330,23 @@ class SmsGammuPanel extends HTMLElement {
       const dx = offsetX;
       const intent = horizontalIntent;
       reset();
-      const currentItems = items();
-      if (cancel || !intent || Math.abs(dx) < Math.min(72, Math.max(48, list.clientWidth * 0.14))) {
-        if (currentItems) {
-          currentItems.style.transition = "transform .18s ease-out";
-          currentItems.style.transform = "translate3d(0,0,0)";
-          setTimeout(() => { currentItems.style.transition = ""; currentItems.style.transform = ""; }, 190);
+      const currentItems = scroller;
+      if (!intent) return;
+      const transition = "transform .28s var(--spring)";
+      if (cancel || Math.abs(dx) < Math.min(72, Math.max(48, list.clientWidth * 0.14))) {
+        animating = true;
+        currentItems.style.transition = transition;
+        currentItems.style.transform = "translate3d(0,0,0)";
+        if (preview) {
+          preview.style.transition = transition;
+          preview.style.transform = `translate3d(${dx < 0 ? list.clientWidth : -list.clientWidth}px,0,0)`;
         }
-        removePreview();
+        setTimeout(() => {
+          removePreview();
+          currentItems.style.transition = "";
+          currentItems.style.transform = "";
+          animating = false;
+        }, 285);
         return;
       }
       const tabs = this._folderTabDefinitions();
@@ -4381,25 +4357,25 @@ class SmsGammuPanel extends HTMLElement {
       this._renderFolders(nextFolder);
       animating = true;
       if (currentItems) {
-        currentItems.style.transition = "transform .18s ease-out";
+        currentItems.style.transition = transition;
         currentItems.style.transform = `translate3d(${dx < 0 ? -list.clientWidth : list.clientWidth}px,0,0)`;
       }
       if (preview) {
-        preview.style.transition = "transform .18s ease-out";
+        preview.style.transition = transition;
         preview.style.transform = "translate3d(0,0,0)";
       }
       setTimeout(() => {
         removePreview();
         if (this._activeFolderId === tabs[current].id) this._activeFolderId = nextFolder;
         this._renderContacts();
-        const fresh = items();
+        const fresh = scroller;
         if (fresh) { fresh.style.transition = "none"; fresh.style.transform = "translate3d(0,0,0)"; requestAnimationFrame(() => { fresh.style.transition = ""; }); }
         animating = false;
-      }, 185);
+      }, 285);
     };
     list.addEventListener("pointerdown", (event) => {
       if (event.pointerType === "mouse" || event.button !== 0) return;
-      begin(event.clientX, event.clientY, event.target, event.pointerId);
+      begin(event.clientX, event.clientY, event.target);
     }, { capture: true, passive: true });
     list.addEventListener("pointermove", (event) => move(event.clientX, event.clientY, event), { capture: true, passive: false });
     // Do not treat pointerleave as cancellation: mobile browsers can emit it
@@ -4865,80 +4841,78 @@ class SmsGammuPanel extends HTMLElement {
     });
   }
 
-  _swipeClose(wrap, animate = true) {
+  _isChatSwipeEdge(row, x) {
+    const rect = row.getBoundingClientRect();
+    return x <= rect.left + CHAT_SWIPE_EDGE || x >= rect.right - CHAT_SWIPE_EDGE;
+  }
+
+  _swipeClose(wrap) {
     const inner = wrap.querySelector(".swipe-inner");
-    if (!inner) return;
-    inner.classList.toggle("snapping", animate);
-    inner.style.transform = "translateX(0)";
-    if (this._swipeState) this._swipeState.set(wrap, 0);
-    if (animate) setTimeout(() => inner.classList.remove("snapping"), 260);
+    inner.classList.add("snapping");
+    inner.style.transform = "";
+    delete wrap.dataset.side;
+    this._openSwipe = null;
   }
 
   _initSwipe(list) {
-    const W = 160;
-    const EDGE = 44;
-    const wraps = [...list.querySelectorAll(".swipe-wrap")];
-    this._swipeState = new Map();
-    wraps.forEach(wrap => this._swipeState.set(wrap, 0));
-
-    const closeAll = (except) => wraps.forEach(w => { if (w !== except) this._swipeClose(w); });
-
-    wraps.forEach(wrap => {
+    const previous = this._openSwipe;
+    this._openSwipe = null;
+    list.querySelectorAll(".swipe-wrap").forEach(wrap => {
       const inner = wrap.querySelector(".swipe-inner");
-      let startX = 0, curX = 0, dragging = false, allowed = false, moved = false;
-
-      const getRelX = cx => cx - wrap.getBoundingClientRect().left;
-      const actLeft = wrap.querySelector(".swipe-actions-left");
-      const actRight = wrap.querySelector(".swipe-actions-right");
-      const setPos = (x, animate) => {
-        inner.classList.toggle("snapping", animate);
+      const actions = wrap.querySelector(".swipe-actions-left");
+      let startX, startY, initial, width, offset;
+      let tracking = false, horizontal = false;
+      const position = x => {
+        wrap.dataset.side = x > 0 ? "left" : "right";
         inner.style.transform = `translateX(${x}px)`;
-        inner.classList.toggle("is-swiping", x !== 0);
-        if (actLeft) actLeft.style.opacity = x > 0 ? "1" : "0";
-        if (actRight) actRight.style.opacity = x < 0 ? "1" : "0";
-        this._swipeState.set(wrap, x);
-        if (animate) setTimeout(() => inner.classList.remove("snapping"), 260);
       };
-
-      const onStart = cx => {
-        const relX = getRelX(cx);
-        const current = this._swipeState.get(wrap) || 0;
-        startX = cx; curX = current; moved = false; dragging = true;
-        allowed = current !== 0 || relX <= EDGE || relX >= wrap.getBoundingClientRect().width - EDGE;
-      };
-      const onMove = cx => {
-        if (!dragging || !allowed) return;
-        const delta = cx - startX;
-        curX = Math.max(-W, Math.min(W, (this._swipeState.get(wrap) || 0) + delta));
-        moved = Math.abs(delta) > 5;
-        inner.style.transition = "";
-        inner.style.transform = `translateX(${curX}px)`;
-        if (actLeft) actLeft.style.opacity = curX > 0 ? "1" : "0";
-        if (actRight) actRight.style.opacity = curX < 0 ? "1" : "0";
-      };
-      const onEnd = () => {
-        if (!dragging) return;
-        dragging = false;
-        if (!moved) {
-          if ((this._swipeState.get(wrap) || 0) !== 0) { setPos(0, true); return; }
-          return;
+      if (previous?.dataset.number === wrap.dataset.number) {
+        this._openSwipe = wrap;
+        position((previous.dataset.side === "left" ? 1 : -1) * actions.offsetWidth);
+      }
+      inner.addEventListener("touchstart", event => {
+        const touch = event.touches[0];
+        startX = touch.clientX;
+        startY = touch.clientY;
+        width = actions.offsetWidth;
+        initial = this._openSwipe === wrap ? (wrap.dataset.side === "left" ? width : -width) : 0;
+        tracking = width > 0 && (initial !== 0 || this._isChatSwipeEdge(wrap, startX));
+        horizontal = false;
+      }, { passive: true });
+      inner.addEventListener("touchmove", event => {
+        if (!tracking) return;
+        const touch = event.touches[0];
+        const dx = touch.clientX - startX;
+        if (!horizontal) {
+          const dy = touch.clientY - startY;
+          if (Math.max(Math.abs(dx), Math.abs(dy)) < 6) return;
+          if (Math.abs(dy) >= Math.abs(dx)) { tracking = false; return; }
+          horizontal = true;
+          if (this._openSwipe && this._openSwipe !== wrap) this._swipeClose(this._openSwipe);
+          inner.classList.remove("snapping");
         }
-        if (!allowed) return;
-        const snap = Math.abs(curX) > W / 2 ? (curX > 0 ? W : -W) : 0;
-        closeAll(wrap);
-        setPos(snap, true);
+        if (event.cancelable) event.preventDefault();
+        offset = Math.max(-width, Math.min(width, initial + dx));
+        position(offset);
+      }, { passive: false });
+      const finish = cancelled => {
+        tracking = false;
+        if (!horizontal) return;
+        horizontal = false;
+        const snap = cancelled ? initial : Math.abs(offset) > width * .4 ? Math.sign(offset) * width : 0;
+        if (!snap) return this._swipeClose(wrap);
+        this._openSwipe = wrap;
+        inner.classList.add("snapping");
+        position(snap);
       };
-
-      // Свайп только на тач-устройствах
-      inner.addEventListener("touchstart", e => onStart(e.touches[0].clientX), {passive: true});
-      inner.addEventListener("touchmove", e => { if (dragging) onMove(e.touches[0].clientX); }, {passive: true});
-      inner.addEventListener("touchend", onEnd);
+      inner.addEventListener("touchend", () => finish(false));
+      inner.addEventListener("touchcancel", () => finish(true));
     });
   }
 
   _showMsgCtxMenu(e, bubble) {
     try {
-      document.querySelector(".msg-ctx-menu")?.remove();
+      this.shadowRoot.querySelector(".msg-ctx-menu")?.remove();
       if (!bubble) { console.error("no bubble"); return; }
       const msgId = parseInt(bubble.dataset.id);
       const isStarred = bubble.dataset.starred === "1";
@@ -4948,21 +4922,15 @@ class SmsGammuPanel extends HTMLElement {
 
       const menu = document.createElement("div");
       menu.className = "msg-ctx-menu";
-      menu.style.cssText = `
-        position:fixed; z-index:9999;
-        background:#222; border:1px solid #444; border-radius:12px;
-        overflow:hidden; min-width:180px;
-        box-shadow:0 8px 32px rgba(0,0,0,.5);
-      `;
       menu.innerHTML = `
-        <div class="msg-ctx-item" data-action="copy" style="display:flex;align-items:center;gap:10px;padding:12px 16px;font-size:14px;color:#fff;cursor:pointer">📋 ${this._t("copy")}</div>
-        <div class="msg-ctx-item" data-action="pin-message" style="display:flex;align-items:center;gap:10px;padding:12px 16px;font-size:14px;color:#fff;cursor:pointer">${isMessagePinned ? "📌 Открепить сообщение" : "📍 Закрепить сообщение"}</div>
-        <div class="msg-ctx-item" data-action="delete" style="display:flex;align-items:center;gap:10px;padding:12px 16px;font-size:14px;color:#e53935;cursor:pointer">🗑 ${this._t("delete_msg")}</div>
+        <div class="msg-ctx-item" data-action="copy">📋 ${this._t("copy")}</div>
+        <div class="msg-ctx-item" data-action="pin-message">${isMessagePinned ? "📌 Открепить сообщение" : "📍 Закрепить сообщение"}</div>
+        <div class="msg-ctx-item danger" data-action="delete">🗑 ${this._t("delete_msg")}</div>
       `;
 
       const rect = bubble.getBoundingClientRect();
       const vw = window.innerWidth, vh = window.innerHeight;
-      document.body.appendChild(menu);
+      this.shadowRoot.appendChild(menu);
       const mw = menu.offsetWidth, mh = menu.offsetHeight;
 
       // Чужие — меню справа от пузырька, свои — меню слева от пузырька
@@ -5029,7 +4997,7 @@ class SmsGammuPanel extends HTMLElement {
       });
 
       const close = (ev) => {
-        if (!menu.contains(ev.target)) { menu.remove(); document.removeEventListener("pointerdown", close); }
+        if (!ev.composedPath().includes(menu)) { menu.remove(); document.removeEventListener("pointerdown", close); }
       };
       setTimeout(() => document.addEventListener("pointerdown", close), 300);
     } catch(err) {
