@@ -78,3 +78,6 @@ BRAND_CATALOG_URL = "https://trace-logos.ru/logos.json"
 # полное имя action = префикс + номер отправителя
 NOTIFY_ACTION_REPLY_PREFIX = "SMS_GAMMU_REPLY_"
 NOTIFY_ACTION_READ_PREFIX = "SMS_GAMMU_READ_"
+
+CONF_LINK_PREVIEW_MODE = "link_preview_mode"
+DEFAULT_LINK_PREVIEW_MODE = "manual"

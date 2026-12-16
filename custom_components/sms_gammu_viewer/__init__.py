@@ -36,6 +36,8 @@ from .const import (
     CONF_CALL_DEVICE,
     CONF_COLLECT_EMPTY_MAX,
     CONF_LANGUAGE,
+    CONF_LINK_PREVIEW_MODE,
+    DEFAULT_LINK_PREVIEW_MODE,
     CONF_SHOW_PANEL,
     CONF_SHOW_SIDEBAR_BADGE,
     CONF_USE_BRAND_LOGOS,
@@ -297,6 +299,7 @@ async def _options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
     coord = hass.data[DOMAIN].get(entry.entry_id)
     if coord:
         await coord.restart()
+        coord.push_event("preview_mode", {"mode": entry.data.get(CONF_LINK_PREVIEW_MODE, DEFAULT_LINK_PREVIEW_MODE)})
 
     # Обновляем видимость панели в сайдбаре
     show_panel = entry.data.get(CONF_SHOW_PANEL, DEFAULT_SHOW_PANEL)
@@ -1809,6 +1812,7 @@ class SmsApiView(HomeAssistantView):
             })
 
         if action == "status":
+            mode = coord.entry.data.get(CONF_LINK_PREVIEW_MODE, DEFAULT_LINK_PREVIEW_MODE)
             unread = await self.hass.async_add_executor_job(store.unread_count)
             sim_phone_number = await self.hass.async_add_executor_job(
                 store.get_setting, "sim_phone_number"
@@ -1830,6 +1834,7 @@ class SmsApiView(HomeAssistantView):
                     "call_enabled":  cache.get("call_enabled"),
                     "language":      cache.get("language"),
                     "show_panel":    cache.get("show_panel"),
+                    "link_preview_mode": mode,
                     "use_brand_logos": cache.get("use_brand_logos", False),
                     "poll_interval_hint": coord._interval,
                     "cached": True,
@@ -1856,6 +1861,7 @@ class SmsApiView(HomeAssistantView):
                 "call_enabled": bool(coord.entry.data.get("call_device", "").strip()),
                 "sim_phone_number": sim_phone_number,
                 "language": coord.entry.data.get("language", "ru"),
+                "link_preview_mode": mode,
                 "use_brand_logos": bool(coord.entry.data.get(CONF_USE_BRAND_LOGOS, DEFAULT_USE_BRAND_LOGOS)),
             })
 
@@ -2051,6 +2057,9 @@ class SmsApiView(HomeAssistantView):
                 payload = await request.json()
             except ValueError:
                 return self._error("Invalid JSON", 400)
+            mode = coord.entry.data.get(CONF_LINK_PREVIEW_MODE, DEFAULT_LINK_PREVIEW_MODE)
+            if mode == "off" or (mode != "auto" and isinstance(payload, dict) and payload.get("automatic")):
+                return self._error("Preview disabled", 403)
             url = payload.get("url") if isinstance(payload, dict) else None
             if not isinstance(url, str) or not 1 <= len(url) <= 2048:
                 return self._error("Invalid URL", 400)

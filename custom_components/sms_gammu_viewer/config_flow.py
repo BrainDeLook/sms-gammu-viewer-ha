@@ -33,6 +33,8 @@ from .const import (
     CONF_LANGUAGE,
     CONF_NOTIFY_TARGETS,
     CONF_NOTIFY_IMAGES,
+    CONF_LINK_PREVIEW_MODE,
+    DEFAULT_LINK_PREVIEW_MODE,
     CONF_SHOW_PANEL,
     CONF_SHOW_SIDEBAR_BADGE,
     CONF_USE_BRAND_LOGOS,
@@ -256,6 +258,7 @@ class SmsGammuOptionsFlow(OptionsFlow):
         if user_input is not None:
             return self._save_data({
                 CONF_LANGUAGE: user_input.get(CONF_LANGUAGE, DEFAULT_LANGUAGE),
+                CONF_LINK_PREVIEW_MODE: user_input.get(CONF_LINK_PREVIEW_MODE, DEFAULT_LINK_PREVIEW_MODE),
                 CONF_SHOW_PANEL: bool(user_input.get(CONF_SHOW_PANEL, True)),
                 CONF_SHOW_SIDEBAR_BADGE: bool(
                     user_input.get(CONF_SHOW_SIDEBAR_BADGE, True)
@@ -289,6 +292,14 @@ class SmsGammuOptionsFlow(OptionsFlow):
                         CONF_SHOW_SIDEBAR_BADGE, DEFAULT_SHOW_SIDEBAR_BADGE
                     ),
                 ): BooleanSelector(),
+                vol.Optional(
+                    CONF_LINK_PREVIEW_MODE,
+                    default=self._entry.data.get(CONF_LINK_PREVIEW_MODE, DEFAULT_LINK_PREVIEW_MODE),
+                ): SelectSelector(SelectSelectorConfig(
+                    options=["off", "manual", "auto"],
+                    translation_key="link_preview_mode",
+                    mode=SelectSelectorMode.DROPDOWN,
+                )),
                 vol.Optional(
                     CONF_USE_BRAND_LOGOS,
                     default=self._entry.data.get(

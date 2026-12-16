@@ -1,4 +1,7 @@
 {
+  "selector": {
+    "link_preview_mode": {"options": {"off": "Off", "manual": "On demand", "auto": "Automatic"}}
+  },
   "config": {
     "step": {
       "user": {
@@ -58,7 +61,11 @@
           "language": "Panel interface language",
           "show_panel": "Show SMS panel in sidebar",
           "show_sidebar_badge": "Show unread SMS count in sidebar"
-          ,"use_brand_logos": "Use organization logos for sender avatars"
+          ,"use_brand_logos": "Use organization logos for sender avatars",
+          "link_preview_mode": "Link previews"
+        },
+        "data_description": {
+          "link_preview_mode": "Automatic mode requests visible links from their sites. This may activate a single-use link."
         }
       },
       "calls": {

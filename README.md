@@ -154,7 +154,9 @@ On iPhone, touch and hold a notification from a phone number, choose **Reply**, 
 
 ### Link previews
 
-Choose **Load preview** below a link to request the page and its cover image through Home Assistant. Opening a conversation does not contact the site. Loading a preview can consume a single-use link or tell a sender that the link was opened. Skip previews for unfamiliar senders.
+In integration settings, open **Interface → Link previews**. Choose **Off** to keep clickable links only, **On demand** (default), or **Automatic** to load previews for links visible in the conversation.
+
+Home Assistant requests the page and its cover image from the site. Loading a preview can consume a single-use link or tell a sender that the link was opened.
 
 **How to find your device name** if it's not in the list:
 - Go to **Developer Tools → Services** and start typing `notify.mobile_app_`

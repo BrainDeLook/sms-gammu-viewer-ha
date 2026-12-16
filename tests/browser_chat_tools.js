@@ -17,7 +17,7 @@ const assert = require("node:assert/strict");
       let messages = ["Код подтверждения: 001234","hello","HELLO again example.org/page"].map((text,i) => ({
         text, id:i+1, date:chat.last_date, is_read:1, direction:"in", number:chat.number
       }));
-      let jobs = [], folders = [], previews = 0;
+      let jobs = [], folders = [], previews = 0, mode = "manual";
       await page.route("**/*", async route => {
         const url = new URL(route.request().url()), path = url.pathname.slice(1);
         if (url.hostname !== "panel.test") return route.abort();
@@ -40,6 +40,7 @@ const assert = require("node:assert/strict");
         if (cmd === "delete_selected") messages = messages.filter(m => !body.ids.includes(m.id));
         if (cmd === "link_preview") {
           previews++;
+          assert.equal(body.automatic, mode === "auto");
           if (body.url !== "https://example.org/page") errors.push("wrong link");
         }
         if (cmd === "history_page") {
@@ -58,7 +59,7 @@ const assert = require("node:assert/strict");
           link_preview: {host:"example.org", title:"<b>Title</b>", description:"Description",
             image:"data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=="},
           contacts:[chat], chat_folders:folders, messages, scheduled:jobs, events:{events:[],last_id:0,panel_push:true},
-          status:{use_brand_logos:false,signal:{SignalPercent:80},network:{NetworkName:"Test"}},
+          status:{link_preview_mode:mode,use_brand_logos:false,signal:{SignalPercent:80},network:{NetworkName:"Test"}},
           chat_folder_options:{brands_enabled:true,people_enabled:true},poll_interval:{interval:10}
         };
         return route.fulfill({json:values[cmd] ?? []});
@@ -96,6 +97,20 @@ const assert = require("node:assert/strict");
       assert.equal(await page.locator("a.link-preview b").count(), 0);
       await el("a.link-preview img").waitFor({state:"attached"});
       assert.equal(previews, 1);
+      const refreshStatus = () => page.evaluate(() => document.querySelector("sms-gammu-panel")._loadStatus());
+      mode = "off";
+      await refreshStatus();
+      assert.equal(await page.locator(".link-preview").count(),0);
+      assert.equal(await el(".msg-link").getAttribute("href"),"https://example.org/page");
+      assert.equal(previews,1);
+      mode = "auto";
+      await refreshStatus();
+      await el("a.link-preview strong").waitFor();
+      assert.equal(previews,2);
+      mode = "manual";
+      await refreshStatus();
+      await el("button.link-preview").waitFor();
+      assert.equal(previews,2);
       await tap("#find-chat");
       await el("#message-tools input").fill("hello");
       assert.equal(await el("#message-tools output").textContent(),"2/2");

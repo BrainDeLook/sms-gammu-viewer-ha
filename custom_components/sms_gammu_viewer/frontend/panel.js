@@ -1511,6 +1511,9 @@ class SmsGammuPanel extends HTMLElement {
     this._refreshing = false;
     this._error = null;
     this._status = null;
+    this._previewMode = "manual";
+    this._previewPending = new Set();
+    this._visiblePreviews = new Set();
     this._statusLoading = true;
     this._pollInterval = 30;
     this._updates = null;
@@ -1693,6 +1696,8 @@ class SmsGammuPanel extends HTMLElement {
     clearTimeout(this._dateTimer);
     this._cancelHeaderSettle?.();
     this._listHeaderObserver?.disconnect();
+    this._previewObserver?.disconnect();
+    this._visiblePreviews.clear();
     this._folderView?.unmount();
     this._folderView = null;
     this._resizeCleanup?.();
@@ -1821,6 +1826,7 @@ class SmsGammuPanel extends HTMLElement {
     try {
       const s = await this._api("status");
       this._status = s;
+      this._setPreviewMode(s.link_preview_mode ?? "manual");
       this._pollInterval = s.poll_interval_hint || 30;
       if (s.cached) {
         // Показываем кеш со спиннером, делаем второй запрос за свежими данными
@@ -1829,6 +1835,7 @@ class SmsGammuPanel extends HTMLElement {
         try {
           const s2 = await this._api("status");
           this._status = s2;
+          this._setPreviewMode(s2.link_preview_mode ?? "manual");
           this._pollInterval = s2.poll_interval_hint || 30;
         } catch (_) {}
       }
@@ -2008,7 +2015,9 @@ class SmsGammuPanel extends HTMLElement {
       let needPhonebook = false;
 
       for (const ev of data.events) {
-        if (ev.type === "database_restored") {
+        if (ev.type === "preview_mode") {
+          this._setPreviewMode(ev.data.mode);
+        } else if (ev.type === "database_restored") {
           this._phonebookLoaded = false;
           this._contactsCurrent = false;
           this._messageView = null;
@@ -2696,6 +2705,59 @@ class SmsGammuPanel extends HTMLElement {
     });
   }
 
+  _setPreviewMode(mode) {
+    if (mode === this._previewMode) return;
+    this._previewMode = mode;
+    this._linkPreviews = new Map();
+    const area = this.shadowRoot.getElementById("messages-area");
+    if (!area) return;
+    const atBottom = area.scrollHeight - area.clientHeight - area.scrollTop < 24;
+    area.querySelectorAll(".link-preview").forEach(el => el.remove());
+    this._attachPreviews(area);
+    if (atBottom) area.scrollTop = area.scrollHeight;
+  }
+
+  _drainPreviews() {
+    for (const button of this._visiblePreviews) {
+      if (this._previewPending.size >= 2 || this._previewMode !== "auto") break;
+      this._visiblePreviews.delete(button);
+      if (button.isConnected && !button.disabled) this._loadLinkPreview(button, true);
+    }
+  }
+
+  _attachPreviews(area) {
+    this._previewObserver?.disconnect();
+    this._visiblePreviews.clear();
+    if (this._previewMode === "off") return;
+    if (this._previewMode === "auto") {
+      this._previewObserver = new IntersectionObserver((entries, observer) => {
+        if (observer !== this._previewObserver) return;
+        for (const entry of entries) {
+          if (entry.isIntersecting) this._visiblePreviews.add(entry.target);
+          else this._visiblePreviews.delete(entry.target);
+        }
+        this._drainPreviews();
+      }, {root:area});
+    }
+    this._linkPreviews ??= new Map();
+    for (const text of area.querySelectorAll(".msg-text:has(a.msg-link)")) {
+      const links = new Set(Array.from(text.querySelectorAll("a.msg-link"), a => a.href));
+      for (const href of links) {
+        const url = new URL(href);
+        if (url.port || !url.hostname.includes(".") || href.length > 2048) continue;
+        const preview = document.createElement("button");
+        preview.className = "link-preview";
+        preview.dataset.href = href;
+        preview.textContent = this._t("previewLink") + " · " + url.hostname;
+        preview.title = this._t("previewHint");
+        text.parentNode.insertBefore(preview, text.parentNode.querySelector(".msg-meta"));
+        const cached = this._linkPreviews.get(href);
+        if (cached) this._renderLinkCard(preview, cached);
+        else if (this._previewMode === "auto") this._previewObserver.observe(preview);
+      }
+    }
+  }
+
   _renderLinkCard(button, preview) {
     const link = document.createElement("a");
     link.className = "link-preview";
@@ -2722,17 +2784,20 @@ class SmsGammuPanel extends HTMLElement {
     button.replaceWith(link);
   }
 
-  async _loadLinkPreview(button) {
+  async _loadLinkPreview(button, automatic = false) {
     const url = button.dataset.href;
     const cache = this._linkPreviews;
+    if (!cache || this._previewMode === "off" || this._previewPending.has(url)) return;
+    this._previewPending.add(url);
     const area = this.shadowRoot.getElementById("messages-area");
     const buttons = () => Array.from(area.querySelectorAll("button.link-preview")).filter(b => b.dataset.href === url);
     for (const item of buttons()) {
+      this._previewObserver?.unobserve(item);
       item.disabled = true;
       item.textContent = this._t("previewLoading");
     }
     try {
-      const preview = await this._api("link_preview", "POST", {url});
+      const preview = await this._api("link_preview", "POST", {url, automatic});
       if (cache !== this._linkPreviews) return;
       if (cache.size >= 8) cache.delete(cache.keys().next().value);
       cache.set(url, preview);
@@ -2745,6 +2810,9 @@ class SmsGammuPanel extends HTMLElement {
         item.disabled = false;
         item.textContent = this._t("previewRetry") + " · " + new URL(url).hostname;
       }
+    } finally {
+      this._previewPending.delete(url);
+      this._drainPreviews();
     }
   }
 
@@ -6063,6 +6131,8 @@ class SmsGammuPanel extends HTMLElement {
     this.shadowRoot.getElementById("find-chat").hidden = !this._activeNumber;
     if (!this._activeNumber) {
       this._linkPreviews = null;
+      this._previewObserver?.disconnect();
+      this._visiblePreviews.clear();
       this._messages = [];
       this._messageTools();
       this._dateDividers = [];
@@ -6276,22 +6346,7 @@ class SmsGammuPanel extends HTMLElement {
     if (end < total) html += `<div class="history-gap" style="height:${(total-end)*94}px"></div>`;
     area.innerHTML = html;
     this._syncMessageTools();
-    this._linkPreviews ??= new Map();
-    for (const text of area.querySelectorAll(".msg-text:has(a.msg-link)")) {
-      const links = new Set(Array.from(text.querySelectorAll("a.msg-link"), a => a.href));
-      for (const href of links) {
-        const url = new URL(href);
-        if (url.port || !url.hostname.includes(".") || href.length > 2048) continue;
-        const preview = document.createElement("button");
-        preview.className = "link-preview";
-        preview.dataset.href = href;
-        preview.textContent = this._t("previewLink") + " · " + url.hostname;
-        preview.title = this._t("previewHint");
-        text.parentNode.insertBefore(preview, text.parentNode.querySelector(".msg-meta"));
-        const cached = this._linkPreviews.get(href);
-        if (cached) this._renderLinkCard(preview, cached);
-      }
-    }
+    this._attachPreviews(area);
     this._dateDividers = area.querySelectorAll(".date-divider");
     if (!this._pinnedScrollBound) {
       area.addEventListener("scroll", () => {
