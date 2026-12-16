@@ -52,6 +52,7 @@ from .const import (
     DEFAULT_POLL_INTERVAL,
     DEFAULT_NOTIFY_IMAGES,
     DOMAIN,
+    EVENT_PANEL_UPDATED,
     EVENT_SMS_RECEIVED,
     EVENT_SMS_SENT,
     FRONTEND_PATH,
@@ -160,7 +161,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # Ответ на SMS прямо из мобильного уведомления: companion-приложение
     # шлёт mobile_app_notification_action с введённым текстом (reply_text)
     async def _on_notification_action(event) -> None:
-        action = event.data.get("action") or ""
+        action = event.data.get("action")
+        if not isinstance(action, str):
+            return
         if action.startswith(NOTIFY_ACTION_READ_PREFIX):
             number = action[len(NOTIFY_ACTION_READ_PREFIX):]
             if number:
@@ -169,14 +172,20 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             return
         if not action.startswith(NOTIFY_ACTION_REPLY_PREFIX):
             return
-        number = action[len(NOTIFY_ACTION_REPLY_PREFIX):]
-        text = (event.data.get("reply_text") or "").strip()
-        if not number or not text:
+        key = action[len(NOTIFY_ACTION_REPLY_PREFIX):]
+        text = event.data.get("reply_text")
+        if not isinstance(text, str) or not text.strip() or len(text) > 4096:
             return
-        if await coordinator.send_sms(number, text):
-            _LOGGER.info("Reply SMS sent to %s from notification", number)
+        # Resolve the original recipient locally, including pre-upgrade actions.
+        recipient = await hass.async_add_executor_job(store.reply_recipient, key)
+        if not recipient:
+            return
+        msg_id, number = recipient
+        if await coordinator.send_sms(number, text.strip()):
+            await hass.async_add_executor_job(store.mark_read, msg_id)
+            coordinator.push_event("message_read", {"id": msg_id})
         else:
-            _LOGGER.warning("Reply SMS to %s from notification failed", number)
+            _LOGGER.warning("Gateway did not confirm notification reply for SMS %s", msg_id)
 
     entry.async_on_unload(
         hass.bus.async_listen("mobile_app_notification_action", _on_notification_action)
@@ -669,11 +678,13 @@ class SmsCoordinator:
         self.store: SmsStore = store
         self.client: GatewayClient = client
         self._task: asyncio.Task | None = None
+        self._queue_task: asyncio.Task | None = None
+        self._queue_changed = asyncio.Event()
         self._status_task: asyncio.Task | None = None
         self.collecting = False
         self._error_streak = 0
         self._last_event_id = 0
-        self._events: list[dict] = []  # SSE события для фронтенда
+        self._events: list[dict] = []  # Recent panel changes for catch-up after reconnect
         self._last_reset_at: float = 0.0
         self._modem_ok: bool = True
         self._sensor_listeners: list = []
@@ -1006,12 +1017,53 @@ class SmsCoordinator:
             self._sensor_listeners.remove(callback_fn)
 
     async def start(self) -> None:
+        await self.hass.async_add_executor_job(self.store.recover_scheduled)
         self._task = self.hass.async_create_background_task(
             self._loop(), f"{DOMAIN}_poll"
         )
         self._status_task = self.hass.async_create_background_task(
             self._status_loop(), f"{DOMAIN}_status"
         )
+
+        self._queue_task = self.hass.async_create_background_task(
+            self._scheduled_loop(), f"{DOMAIN}_scheduled"
+        )
+
+    async def _scheduled_loop(self) -> None:
+        run = self.hass.async_add_executor_job
+        while True:
+            self._queue_changed.clear()
+            try:
+                due = await run(self.store.next_due)
+                if due is None:
+                    await self._queue_changed.wait()
+                    continue
+                if due > time.time():
+                    try:
+                        await asyncio.wait_for(self._queue_changed.wait(), min(60, due - time.time()))
+                    except TimeoutError:
+                        pass
+                    continue
+                for number in await run(self.store.expire_mutes, int(time.time())):
+                    self.push_event("contact_muted", {"number": number, "muted": False})
+                if self.call_in_progress or self.send_in_progress:
+                    await asyncio.sleep(2)
+                    continue
+                job = await run(self.store.claim_scheduled, int(time.time()))
+                if not job:
+                    continue
+                if job["state"] == "sending":
+                    ok = False
+                    try:
+                        ok = await self.send_sms(job["number"], job["text"])
+                    except Exception:
+                        _LOGGER.exception("Gateway did not confirm scheduled SMS %s", job["id"])
+                    finally:
+                        await run(self.store.finish_scheduled, job["id"], ok)
+                self.push_event("queue_changed", {})
+            except Exception:
+                _LOGGER.exception("Scheduled SMS processing failed")
+                await asyncio.sleep(5)
 
     async def _status_loop(self) -> None:
         """Refresh modem status independently of SMS polling and calls."""
@@ -1033,6 +1085,10 @@ class SmsCoordinator:
             except asyncio.CancelledError:
                 pass
             self._task = None
+        if self._queue_task:
+            self._queue_task.cancel()
+            await asyncio.gather(self._queue_task, return_exceptions=True)
+            self._queue_task = None
         if self._status_task:
             self._status_task.cancel()
             try:
@@ -1130,6 +1186,10 @@ class SmsCoordinator:
         })
         if len(self._events) > 100:
             self._events = self._events[-100:]
+        # SMS already triggers sms_received/sms_sent after the journal write.
+        # Other changes only need a wake-up, never another copy of user data.
+        if event_type != "new_message":
+            self.hass.bus.async_fire(EVENT_PANEL_UPDATED, {"id": self._last_event_id})
         for listener in list(self._sensor_listeners):
             try:
                 listener(event_type, data)
@@ -1392,7 +1452,7 @@ class SmsCoordinator:
         self.hass.bus.async_fire(EVENT_SMS_RECEIVED, {
             "number": number, "text": text, "date": date,
         })
-        await self._notify(number, text)
+        await self._notify(number, text, msg_id)
         return True
 
     async def _safe_get_all(self) -> list[dict] | None:
@@ -1463,7 +1523,7 @@ class SmsCoordinator:
             except Exception as reset_error:
                 _LOGGER.error("Modem reset failed: %s", reset_error)
 
-    async def _notify(self, number: str, text: str) -> None:
+    async def _notify(self, number: str, text: str, msg_id: int) -> None:
         targets = self._notify_targets
         if not targets:
             return
@@ -1513,12 +1573,13 @@ class SmsCoordinator:
         actions = []
         # Поле ответа показываем только для настоящих номеров — на alpha-tag
         # ("Bank", "Gov" и т.п.) отправить SMS всё равно нельзя
-        if re.match(r"^\+?\d", number.strip()):
+        if re.fullmatch(r"\+?[0-9]{1,15}", number):
             actions.append({
-                "action": f"{NOTIFY_ACTION_REPLY_PREFIX}{number}",
+                "action": f"{NOTIFY_ACTION_REPLY_PREFIX}id:{msg_id}:{number}",
                 "title": reply_title,
                 "behavior": "textInput",
-                "textInputButtonTitle": reply_title,
+                "authenticationRequired": False,
+                "textInputButtonTitle": "Отправить" if lang == "ru" else "Send",
                 "textInputPlaceholder": "SMS",
             })
         actions.append({
@@ -1582,6 +1643,7 @@ class SmsApiView(HomeAssistantView):
 
     def __init__(self, hass: HomeAssistant) -> None:
         self.hass = hass
+        self._preview_slots = asyncio.Semaphore(3)
 
     def _coord(self) -> SmsCoordinator | None:
         entries = self.hass.data.get(DOMAIN, {})
@@ -1600,6 +1662,9 @@ class SmsApiView(HomeAssistantView):
         if not coord:
             return self._error("Not configured", 503)
         store = coord.store
+
+        if action == "scheduled":
+            return self._json(await self.hass.async_add_executor_job(store.scheduled))
 
         if action == "contacts":
             data = await self.hass.async_add_executor_job(store.get_contacts)
@@ -1858,8 +1923,13 @@ class SmsApiView(HomeAssistantView):
 
         if action.startswith("events"):
             last_id = self._parse_int(request.rel_url.query.get("since", "0")) or 0
-            events = coord.get_events_since(last_id)
-            return self._json({"events": events, "last_id": coord._last_event_id})
+            cursor_only = request.rel_url.query.get("cursor_only") == "1"
+            events = [] if cursor_only else coord.get_events_since(last_id)
+            return self._json({
+                "events": events,
+                "last_id": coord._last_event_id,
+                "panel_push": True,
+            })
 
         if action.startswith("export/"):
             fmt = action[len("export/"):]
@@ -1872,6 +1942,26 @@ class SmsApiView(HomeAssistantView):
         if not coord:
             return self._error("Not configured", 503)
         store = coord.store
+
+        if action == "link_preview":
+            from .link_preview import fetch_preview
+
+            try:
+                payload = await request.json()
+            except ValueError:
+                return self._error("Invalid JSON", 400)
+            url = payload.get("url") if isinstance(payload, dict) else None
+            if not isinstance(url, str) or not 1 <= len(url) <= 2048:
+                return self._error("Invalid URL", 400)
+            if self._preview_slots.locked():
+                return self._error("Preview busy", 429)
+            async with self._preview_slots:
+                preview = await fetch_preview(url)
+            if not preview:
+                return self._error("Preview unavailable", 422)
+            response = self._json(preview)
+            response.headers["Cache-Control"] = "no-store"
+            return response
 
         if action == "save_chat_folder_options":
             try:
@@ -1939,9 +2029,66 @@ class SmsApiView(HomeAssistantView):
                     number = str(number or "").strip()
                     if number and len(number) <= 64 and number not in clean_numbers:
                         clean_numbers.append(number)
-                normalized.append({"id": folder_id, "name": name, "icon": icon, "numbers": clean_numbers})
+                rule = folder.get("rule", "")
+                if folder_id in {"archive", "people", "brands", "all"} or not isinstance(rule, str) or len(rule) > 256:
+                    return self._error("Invalid folder rule or id", 400)
+                normalized.append({"id": folder_id, "name": name, "icon": icon, "numbers": clean_numbers, "rule": rule.strip()})
             await self.hass.async_add_executor_job(store.set_chat_folders, normalized)
             return self._json(normalized)
+
+        if action in {"schedule", "cancel_scheduled", "archive", "mute_for", "delete_selected"}:
+            try:
+                body = await request.json()
+            except ValueError:
+                return self._error("Invalid JSON", 400)
+            if not isinstance(body, dict):
+                return self._error("Invalid body", 400)
+            run = self.hass.async_add_executor_job
+            if action == "cancel_scheduled":
+                job_id = body.get("id")
+                if type(job_id) is not int or not 0 < job_id < 2**63:
+                    return self._error("Invalid id", 400)
+                if not await run(store.cancel_scheduled, job_id):
+                    return self._error("SMS already processed or sending", 409)
+                coord._queue_changed.set()
+                coord.push_event("queue_changed", {})
+                return self._json({"ok": True})
+            number = body.get("number")
+            if not isinstance(number, str) or not number.strip() or len(number) > 128:
+                return self._error("Invalid number", 400)
+            if action == "schedule":
+                text, due = body.get("text"), body.get("due")
+                now = int(time.time())
+                if (not isinstance(text, str) or not text.strip() or len(text) > 4096
+                        or type(due) is not int or not now < due <= now + 366 * 86400
+                        or not number.removeprefix("+").isascii() or not number.removeprefix("+").isdigit()):
+                    return self._error("Invalid recipient, text or date", 400)
+                job_id = await run(store.schedule, number, text.strip(), due)
+                coord._queue_changed.set()
+                coord.push_event("queue_changed", {})
+                return self._json({"ok": True, "id": job_id})
+            if action == "archive":
+                enabled = body.get("enabled")
+                if type(enabled) is not bool:
+                    return self._error("Invalid archive flag", 400)
+                await run(store.archive, number, enabled)
+                coord.push_event("contact_archived", {"number": number})
+            elif action == "mute_for":
+                seconds = body.get("seconds")
+                if type(seconds) is not int or seconds not in (3600, 28800, 86400, 604800):
+                    return self._error("Invalid duration", 400)
+                await run(store.mute, number, int(time.time()) + seconds)
+                coord._queue_changed.set()
+                coord.push_event("contact_muted", {"number": number, "muted": True})
+            else:
+                ids = body.get("ids")
+                if (not isinstance(ids, list) or not ids or len(ids) > 50000
+                        or any(type(i) is not int or not 0 < i < 2**63 for i in ids)):
+                    return self._error("Invalid message ids", 400)
+                count = await run(store.delete_selected, number, ids)
+                coord.push_event("message_deleted", {"number": number})
+                return self._json({"ok": True, "count": count})
+            return self._json({"ok": True})
 
         if action.startswith("read/"):
             msg_id = self._parse_int(action[len("read/"):])
@@ -1953,6 +2100,8 @@ class SmsApiView(HomeAssistantView):
 
         if action == "clear_storage":
             await self.hass.async_add_executor_job(store.clear_all)
+            coord._queue_changed.set()
+            coord.push_event("queue_changed", {})
             return self._json({"ok": True})
 
         if action.startswith("mark_read/"):

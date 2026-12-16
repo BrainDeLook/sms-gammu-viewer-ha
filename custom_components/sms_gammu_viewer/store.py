@@ -1,9 +1,10 @@
 """SQLite хранилище SMS внутри Home Assistant."""
 from __future__ import annotations
 
-import sqlite3
-import logging
 import json
+import logging
+import re
+import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -103,6 +104,19 @@ class SmsStore:
             # get_messages_with_starred — из-за этого pin_number/star_message
             # падали с "no such table", если вызывались раньше первого чтения
             conn.execute("CREATE TABLE IF NOT EXISTS pinned_numbers (number TEXT PRIMARY KEY)")
+            if "muted_until" not in {row[1] for row in conn.execute("PRAGMA table_info(muted_numbers)")}:
+                conn.execute("ALTER TABLE muted_numbers ADD COLUMN muted_until INTEGER")
+            conn.execute("CREATE TABLE IF NOT EXISTS archived_numbers (number TEXT PRIMARY KEY)")
+            conn.execute("""CREATE TABLE IF NOT EXISTS scheduled_sms (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, number TEXT NOT NULL, text TEXT NOT NULL,
+                due INTEGER NOT NULL, state TEXT NOT NULL DEFAULT 'pending')""")
+            conn.execute("CREATE INDEX IF NOT EXISTS scheduled_due ON scheduled_sms(state,due)")
+            conn.execute("""CREATE TRIGGER IF NOT EXISTS cleanup_message AFTER DELETE ON messages BEGIN
+                DELETE FROM pinned_messages WHERE msg_id=OLD.id;
+                DELETE FROM starred_messages WHERE msg_id=OLD.id;
+                DELETE FROM archived_numbers WHERE number=OLD.number AND NOT EXISTS
+                    (SELECT 1 FROM messages WHERE number=OLD.number);
+            END""")
             conn.execute("CREATE TABLE IF NOT EXISTS starred_messages (msg_id INTEGER PRIMARY KEY)")
             conn.execute("CREATE TABLE IF NOT EXISTS pinned_messages (msg_id INTEGER PRIMARY KEY)")
             conn.execute("""
@@ -204,6 +218,9 @@ class SmsStore:
                     (number, text, date, received),
                 )
                 if cur.rowcount > 0:
+                    conn.execute("""DELETE FROM archived_numbers WHERE number=? AND NOT EXISTS
+                        (SELECT 1 FROM muted_numbers WHERE number=? AND
+                         (muted_until IS NULL OR muted_until > unixepoch()))""", (number, number))
                     return cur.lastrowid
 
                 # Частичный дубликат: новый текст является началом уже сохранённого
@@ -255,6 +272,23 @@ class SmsStore:
         except Exception as e:
             _LOGGER.error("SmsStore.add_outgoing error: %s", e)
             return None
+
+    def reply_recipient(self, key: str) -> tuple[int, str] | None:
+        with self._conn() as conn:
+            if match := re.fullmatch(r"id:([0-9]{1,18}):(.+)", key):
+                row = conn.execute(
+                    "SELECT id,number FROM messages WHERE direction='in' AND id=? AND number=?",
+                    (int(match[1]), match[2]),
+                ).fetchone()
+            else:
+                # Legacy push notifications only carry a sender number.
+                row = conn.execute(
+                    "SELECT id,number FROM messages WHERE direction='in' AND number=? ORDER BY id DESC LIMIT 1",
+                    (key,),
+                ).fetchone()
+        if row and re.fullmatch(r"\+?[0-9]{1,15}", row["number"]):
+            return row["id"], row["number"]
+        return None
 
     def mark_read(self, msg_id: int) -> None:
         with self._conn() as conn:
@@ -350,7 +384,12 @@ class SmsStore:
                     (SELECT direction FROM messages m3
                      WHERE m3.number = m.number
                      ORDER BY id DESC LIMIT 1) as last_direction,
-                    (SELECT 1 FROM muted_numbers mn WHERE mn.number = m.number) as is_muted,
+                    (SELECT 1 FROM muted_numbers mn WHERE mn.number = m.number
+                        AND (muted_until IS NULL OR muted_until > unixepoch())) as is_muted,
+                    (SELECT muted_until FROM muted_numbers WHERE number=m.number) AS muted_until,
+                    EXISTS(SELECT 1 FROM archived_numbers WHERE number=m.number) AS is_archived,
+                    (SELECT text FROM messages WHERE number=m.number AND direction='in'
+                     ORDER BY date DESC,id DESC LIMIT 1) AS last_incoming,
                     pb.name as contact_name,
                     pb.label as contact_label,
                     pb.avatar as avatar,
@@ -366,6 +405,7 @@ class SmsStore:
             """).fetchall()
         result = [dict(r) for r in rows]
         for r in result:
+            r["is_archived"] = bool(r["is_archived"])
             r["is_muted"] = bool(r["is_muted"])
             r["is_pinned"] = bool(r["is_pinned"])
             if "\x11" in (r["contact_name"] or r["number"]):
@@ -378,6 +418,7 @@ class SmsStore:
         """Удаляет все сообщения из базы данных."""
         with self._conn() as conn:
             conn.execute("DELETE FROM messages")
+            conn.execute("DELETE FROM scheduled_sms WHERE state!='sending'")
 
     def quarantine_raw_parts(self, parts: list[dict[str, Any]], reason: str = "ambiguous") -> int:
         """Remember ambiguous physical parts without deleting them from the modem."""
@@ -449,11 +490,11 @@ class SmsStore:
             ).fetchone()
         return row[0] if row else 0
 
-    def mute(self, number: str) -> None:
+    def mute(self, number: str, until: int | None = None) -> None:
         with self._conn() as conn:
             conn.execute(
-                "INSERT OR REPLACE INTO muted_numbers (number, muted_at) VALUES (?, ?)",
-                (number, datetime.now().isoformat(timespec="seconds")),
+                "INSERT OR REPLACE INTO muted_numbers (number, muted_at, muted_until) VALUES (?, ?, ?)",
+                (number, datetime.now().isoformat(timespec="seconds"), until),
             )
 
     def unmute(self, number: str) -> None:
@@ -463,13 +504,13 @@ class SmsStore:
     def is_muted(self, number: str) -> bool:
         with self._conn() as conn:
             row = conn.execute(
-                "SELECT 1 FROM muted_numbers WHERE number=?", (number,)
+                "SELECT 1 FROM muted_numbers WHERE number=? AND (muted_until IS NULL OR muted_until > unixepoch())", (number,)
             ).fetchone()
         return row is not None
 
     def get_muted_numbers(self) -> list[str]:
         with self._conn() as conn:
-            rows = conn.execute("SELECT number FROM muted_numbers").fetchall()
+            rows = conn.execute("SELECT number FROM muted_numbers WHERE muted_until IS NULL OR muted_until > unixepoch()").fetchall()
         return [r[0] for r in rows]
 
     def add_call(self, number: str, reason: str) -> int | None:
@@ -719,7 +760,9 @@ class SmsStore:
         with self._conn() as conn:
             rows = conn.execute("""
                 SELECT pb.*,
-                    (SELECT 1 FROM muted_numbers mn WHERE mn.number = pb.number) as is_muted,
+                    (SELECT 1 FROM muted_numbers mn WHERE mn.number = pb.number
+                        AND (muted_until IS NULL OR muted_until > unixepoch())) as is_muted,
+                    (SELECT muted_until FROM muted_numbers WHERE number=pb.number) AS muted_until,
                     (SELECT 1 FROM pinned_numbers pn WHERE pn.number = pb.number) as is_pinned,
                     (SELECT source_url FROM brand_logo_overrides blo
                      WHERE blo.number = pb.number) as brand_logo_url
@@ -740,3 +783,62 @@ class SmsStore:
             r["is_muted"] = bool(r["is_muted"])
             r["is_pinned"] = bool(r["is_pinned"])
         return result
+
+    def archive(self, number: str, enabled: bool) -> None:
+        with self._conn() as conn:
+            if enabled:
+                conn.execute("INSERT OR IGNORE INTO archived_numbers SELECT number FROM messages WHERE number=? LIMIT 1", (number,))
+            else:
+                conn.execute("DELETE FROM archived_numbers WHERE number=?", (number,))
+
+    def delete_selected(self, number: str, ids: list[int]) -> int:
+        with self._conn() as conn:
+            return conn.execute(
+                "DELETE FROM messages WHERE number=? AND id IN (SELECT value FROM json_each(?))",
+                (number, json.dumps(ids)),
+            ).rowcount
+
+    def schedule(self, number: str, text: str, due: int) -> int:
+        with self._conn() as conn:
+            return conn.execute("INSERT INTO scheduled_sms(number,text,due) VALUES(?,?,?)",
+                                (number, text, due)).lastrowid
+
+    def scheduled(self) -> list[dict]:
+        with self._conn() as conn:
+            return [dict(row) for row in conn.execute("SELECT * FROM scheduled_sms ORDER BY due,id")]
+
+    def cancel_scheduled(self, job_id: int) -> bool:
+        with self._conn() as conn:
+            return bool(conn.execute("DELETE FROM scheduled_sms WHERE id=? AND state!='sending'", (job_id,)).rowcount)
+
+    def recover_scheduled(self) -> None:
+        # A gateway may have accepted the SMS before HA stopped.
+        with self._conn() as conn:
+            conn.execute("UPDATE scheduled_sms SET state='unknown' WHERE state='sending'")
+
+    def claim_scheduled(self, now: int) -> dict | None:
+        with self._conn() as conn:
+            row = conn.execute("""UPDATE scheduled_sms SET state=CASE WHEN due < ? THEN 'missed' ELSE 'sending' END
+                WHERE id=(SELECT id FROM scheduled_sms WHERE state='pending' AND due<=? ORDER BY due,id LIMIT 1)
+                RETURNING *""", (now - 900, now)).fetchone()
+            return dict(row) if row else None
+
+    def finish_scheduled(self, job_id: int, ok: bool) -> None:
+        with self._conn() as conn:
+            if ok:
+                conn.execute("DELETE FROM scheduled_sms WHERE id=?", (job_id,))
+            else:
+                conn.execute("UPDATE scheduled_sms SET state='unknown' WHERE id=?", (job_id,))
+
+    def next_due(self) -> int | None:
+        with self._conn() as conn:
+            return conn.execute("""SELECT MIN(due) FROM (
+                SELECT MIN(due) AS due FROM scheduled_sms WHERE state='pending'
+                UNION ALL SELECT MIN(muted_until) FROM muted_numbers
+            )""").fetchone()[0]
+
+    def expire_mutes(self, now: int) -> list[str]:
+        with self._conn() as conn:
+            return [r[0] for r in conn.execute(
+                "DELETE FROM muted_numbers WHERE muted_until<=? RETURNING number", (now,)
+            )]

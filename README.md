@@ -150,6 +150,12 @@ Select devices from the dropdown list of all available `notify.*` services. Mult
 
 Tapping the notification opens the SMS panel directly.
 
+On iPhone, touch and hold a notification from a phone number, choose **Reply**, enter your message and tap **Send**. Companion must be able to reach Home Assistant. The modem sends the SMS using its own SIM. Lock screen access depends on your iOS settings. Alphanumeric senders have no reply action.
+
+### Link previews
+
+Choose **Load preview** below a link to request the page and its cover image through Home Assistant. Opening a conversation does not contact the site. Loading a preview can consume a single-use link or tell a sender that the link was opened. Skip previews for unfamiliar senders.
+
 **How to find your device name** if it's not in the list:
 - Go to **Developer Tools → Services** and start typing `notify.mobile_app_`
 - Or check **Settings → Devices & Services → Mobile App**

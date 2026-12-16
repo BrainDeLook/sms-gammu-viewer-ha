@@ -114,6 +114,30 @@ class SnapshotStabilizerTests(unittest.TestCase):
         self.assertEqual([item.text for item in result.messages], ["one", "two"])
 
 
+class PanelUpdateTests(unittest.TestCase):
+    def test_journal_precedes_signal_and_does_not_duplicate_sms_payloads(self) -> None:
+        init_path = MODULE_PATH.with_name("__init__.py")
+        tree = ast.parse(init_path.read_text(encoding="utf-8"))
+        coordinator = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "SmsCoordinator")
+        methods = [node for node in coordinator.body if isinstance(node, ast.FunctionDef)
+                   and node.name in ("push_event", "get_events_since")]
+        scope = {"EVENT_PANEL_UPDATED": "sms_gammu_viewer_panel_updated"}
+        exec(compile(ast.Module(body=methods, type_ignores=[]), str(init_path), "exec"), scope)
+        signals = []
+        def fire(name, data):
+            signals.append((name, data, context._events[-1]["type"]))
+
+        context = SimpleNamespace(
+            hass=SimpleNamespace(bus=SimpleNamespace(async_fire=fire)),
+            _events=[], _last_event_id=0, _sensor_listeners=[],
+        )
+        scope["push_event"](context, "new_message", {"number": "A", "text": "Test"})
+        self.assertEqual(signals, [])
+        scope["push_event"](context, "call_ended", {"number": "A", "reason": "answered"})
+        self.assertEqual(signals, [("sms_gammu_viewer_panel_updated", {"id": 2}, "call_ended")])
+        self.assertEqual(scope["get_events_since"](context, 1), context._events[1:])
+
+
 class NotificationSenderTests(unittest.IsolatedAsyncioTestCase):
     async def test_notification_uses_the_sender_key_saved_by_store(self) -> None:
         init_path = MODULE_PATH.with_name("__init__.py")
@@ -136,7 +160,8 @@ class NotificationSenderTests(unittest.IsolatedAsyncioTestCase):
         async def run_job(func, *args):
             return func(*args)
 
-        async def notify(number, text):
+        async def notify(number, text, msg_id):
+            self.assertEqual(msg_id, 1)
             notified.append(number)
 
         context = SimpleNamespace(

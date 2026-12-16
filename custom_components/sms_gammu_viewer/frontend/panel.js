@@ -1,3 +1,4 @@
+import { confirmationCode, matchesRule } from "./chat_tools.mjs";
 /**
  * SMS Gammu Viewer panel — v3.0
  * i18n: add your language by creating locales/{code}.js and a PR
@@ -26,10 +27,10 @@ function fireHaptic(type = "light") {
 async function loadLocale(code) {
   const safe = AVAILABLE_LOCALES.includes(code) ? code : "en";
   try {
-    const mod = await import(`${PANEL_BASE}/locales/${safe}.js?v=2`);
+    const mod = await import(`${PANEL_BASE}/locales/${safe}.js?v=4`);
     return mod.default;
   } catch {
-    const mod = await import(`${PANEL_BASE}/locales/en.js?v=2`);
+    const mod = await import(`${PANEL_BASE}/locales/en.js?v=4`);
     return mod.default;
   }
 }
@@ -436,8 +437,6 @@ const CSS = `
     box-shadow: 0 8px 28px rgba(0,0,0,.35); contain: paint; isolation: isolate;
   }
   .chat-folder-menu-title { padding: 6px 8px 8px; font-size: 13px; font-weight: 600; border-bottom: 1px solid var(--line); }
-  .chat-folder-menu-row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 9px 8px; border: 0; border-radius: 10px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-  .chat-folder-menu-row:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
   .chat-folder-menu-row:disabled { opacity: .55; cursor: default; }
   .chat-folder-menu-row input { width: 16px; height: 16px; accent-color: var(--accent); }
   .chat-folder-menu-icon { width: 26px; flex: 0 0 26px; text-align: center; font-size: 18px; }
@@ -645,13 +644,6 @@ const CSS = `
     box-shadow: 0 8px 32px rgba(0,0,0,.3);
     min-width: 180px;
   }
-  .msg-ctx-item {
-    display: flex; align-items: center; gap: 10px;
-    padding: 12px 16px; font-size: 14px; color: var(--text);
-    cursor: pointer; transition: background .1s;
-  }
-  .msg-ctx-item:hover { background: rgba(255,255,255,.06); }
-  .msg-ctx-item.danger { color: #e53935; }
   .msg-ctx-item svg { flex-shrink: 0; }
   .msg-starred-icon { position: absolute; top: 4px; right: 4px; opacity: 0.7; }
   .msg-bubble {
@@ -1397,7 +1389,7 @@ const CSS = `
   .fab-call, .signal-dot { background: var(--success-color, #4caf50); }
   .signal-dot.bad { background: var(--danger); }
   .signal-dot.mid { background: var(--warning-color, #ff9800); }
-  .pb-item:hover, .msg-ctx-item:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+  .pb-item:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
   .msg-ctx-item.danger { color: var(--danger); }
   @media (max-width: 580px) {
     /* Keep the iOS safe area continuous with both mobile headers. */
@@ -1433,6 +1425,66 @@ const CSS = `
     .swipe-wrap { overflow: visible; margin: 0 9px 6px; border-radius: 18px; background: transparent; }
     .swipe-inner.contact-item { border-radius: inherit; padding: 11px 12px; }
   }
+  .msg-ctx-menu, .chat-folder-menu, .sms-tools {
+    background: var(--card); color: var(--text); border: 1px solid var(--line);
+    border-radius: var(--ha-card-border-radius, 16px); padding: 6px;
+    box-shadow: var(--ha-dialog-box-shadow, 0 8px 26px rgb(0 0 0 / 24%));
+  }
+  .msg-ctx-menu { max-height: 90dvh; overflow-y: auto; }
+  .msg-ctx-item, .chat-folder-menu-row {
+    display:flex; align-items:center; cursor:pointer; transition:background .1s;
+    border: 0; background: transparent; color: var(--text); font: inherit; font-size: 14px;
+    min-height: 44px; width: 100%; gap: 12px; padding: 10px 12px; text-align: left; border-radius: 10px;
+  }
+  :is(.msg-ctx-item, .chat-folder-menu-row):is(:hover,:focus-visible,:active) {
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+  }
+  :is(.msg-ctx-item,.chat-folder-menu-row,.icon-btn,.code-copy) ha-icon { --mdc-icon-size: 20px; }
+  .sms-tools { width: min(390px, 92vw); max-height: 82dvh; padding: 16px; overflow-wrap: anywhere; }
+  .sms-tools::backdrop { background: rgb(0 0 0 / 45%); }
+  .sms-tools header { display:flex; align-items:center; justify-content:space-between; }
+  .sms-tools p { white-space: pre-wrap; color: var(--sub); margin: 8px 0; }
+  .sms-tools form, .sms-tools article, .sms-tools section { display:grid; gap:8px; margin-top:12px; min-width:0; }
+  .sms-tools article { border-top: 1px solid var(--line); padding-top: 12px; }
+  .sms-tools output { display:block; color:var(--accent); margin:8px 0; }
+  .sms-tools input, #message-tools input {
+    border:1px solid var(--line); border-radius:10px; background:var(--bg); color:var(--text);
+    font-size:16px; min-width:0; width:100%; padding:8px; box-sizing:border-box;
+  }
+  .code-copy, .tool-all {
+    display:inline-flex; gap:6px; justify-content:center; align-items:center; cursor:pointer;
+    background:color-mix(in srgb, var(--accent) 12%, var(--card)); color:var(--text);
+    border:0; border-radius:12px; padding:8px 12px; font:inherit; font-size:14px;
+  }
+  .code-copy { margin-top:8px; }
+  .link-preview {
+    display:flex; flex-direction:column; gap:5px; width:100%; max-width:360px; min-width:0;
+    border:0; border-inline-start:3px solid var(--accent); border-radius:8px;
+    background:color-mix(in srgb,var(--accent) 8%,var(--card)); color:var(--text);
+    text-align:start; font:inherit; font-size:14px; padding:9px 11px; margin:8px 0 0;
+    cursor:pointer; overflow-wrap:anywhere; text-decoration:none; box-sizing:border-box;
+  }
+  .link-preview span { color:var(--sub); font-size:13px; }
+  .link-preview small { color:var(--accent); font-size:12px; font-weight:500; }
+  .link-preview img { width:100%; max-height:165px; border-radius:6px; object-fit:cover; }
+  .link-preview:disabled { opacity:.7; cursor:progress; }
+  .link-preview:is(:focus-visible,:hover) { outline:1px solid var(--accent); }
+  .code-copy ha-icon, .tool-all { color:var(--accent); }
+  #find-chat[hidden], .chat-header:has(+ #message-tools:not([hidden])) {display:none;}
+  #message-tools:not([hidden]) {
+    display:flex; align-items:center; gap:6px; padding:6px 10px; min-height:58px;
+    background:var(--card); border-bottom:1px solid var(--line);
+  }
+  #message-tools output { flex:1; font-variant-numeric:tabular-nums; }
+  #message-tools [data-tool=delete] { color:var(--danger); }
+  #message-tools button:disabled { opacity:.4; }
+  .msg-bubble.sms-marked { outline:2px solid var(--accent); outline-offset:-2px; background:color-mix(in srgb,var(--accent) 22%,var(--card)); }
+  @media (max-width:580px) {
+    .chat-header { gap:3px; padding:8px; }
+    .chat-header .icon-btn { padding:6px; }
+    .chat-title, .chat-subtitle { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .chat-folder-menu-page { max-height:calc(48dvh - 16px); }
+  }
   @media (prefers-reduced-motion: reduce) {
     .glass-lens, .folder-tab, .swipe-inner, .contact-items { transition: none !important; }
   }
@@ -1455,10 +1507,8 @@ class SmsGammuPanel extends HTMLElement {
     this._status = null;
     this._statusLoading = true;
     this._pollInterval = 30;
-    this._timer = null;
-    this._eventTimer = null;
-    this._lastEventId = 0;
-    this._eventsInitialized = false;
+    this._updates = null;
+    this._lastEventId = null;
     this._activeTab = 'chats';
     this._sendText = '';
     // Черновики — грузим из localStorage, переживают перезагрузку браузера
@@ -1552,13 +1602,12 @@ class SmsGammuPanel extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
+    if (this._updates && this._updates.connection !== hass.connection) this._startUpdates();
     if (!this._ready) {
       this._ready = true;
       this._initLocale().then(() => {
         this._render();
-        this._load().then(() => this._restoreActiveChat());
-        this._loadStatus();
-        this._startTimer();
+        this._startUpdates();
       });
     } else if (this._chatLinkReady && !this._activeNumber && !this._restoreAttempted) {
       // Инстанс переиспользован (pull-to-refresh не пересоздал компонент) —
@@ -1576,15 +1625,7 @@ class SmsGammuPanel extends HTMLElement {
     window.addEventListener("popstate", this._onLocationChanged);
     window.addEventListener("pageshow", this._onLocationChanged);
     this._openChatLink();
-    if (this._hass && !this._ready) {
-      this._ready = true;
-      this._initLocale().then(() => {
-        this._render();
-        this._load().then(() => this._restoreActiveChat());
-        this._loadStatus();
-        this._startTimer();
-      });
-    }
+    if (this._hass && this.shadowRoot.getElementById("contact-list")) this._startUpdates();
   }
 
   set route(value) {
@@ -1652,7 +1693,8 @@ class SmsGammuPanel extends HTMLElement {
     if (this._onLocationChanged) window.removeEventListener("location-changed", this._onLocationChanged);
     window.removeEventListener("popstate", this._onLocationChanged);
     window.removeEventListener("pageshow", this._onLocationChanged);
-    this._stopTimer();
+    this._updates?.stop();
+    this._updates = null;
     // Закрываем bottom sheet если панель убрана из DOM (переход на другую страницу)
     this._pbDialog?.close();
   }
@@ -1730,7 +1772,7 @@ class SmsGammuPanel extends HTMLElement {
       }
       const signature = JSON.stringify((contacts || []).map((c) => [
         c.number, c.contact_name, c.last_text, c.last_date, c.unread,
-        c.is_muted, c.is_pinned, c.total, c.brand_logo_url, c.brand_icon_data,
+        c.is_muted, c.muted_until, c.is_archived, c.last_incoming, c.is_pinned, c.total, c.brand_logo_url, c.brand_icon_data,
       ]));
       contactsChanged = signature !== this._contactsSignature;
       this._contactsSignature = signature;
@@ -1751,6 +1793,7 @@ class SmsGammuPanel extends HTMLElement {
       }
     } catch (e) {
       this._error = e.message;
+      throw e;
     } finally {
       this._refreshing = false;
       this._updateRefreshBtn();
@@ -1833,53 +1876,143 @@ class SmsGammuPanel extends HTMLElement {
     }
   }
 
-  _startTimer() {
-    this._stopTimer();
-    this._timer = setInterval(() => this._load(), this._pollInterval * 1000);
-    this._eventTimer = setInterval(() => this._pollEvents(), 4000);
+  _startUpdates() {
+    if (!this.isConnected) return;
+    this._updates?.stop();
+    const connection = this._hass.connection;
+    const unsubscribers = [];
+    let batch;
+    let fallback;
+    const types = ["sms_received", "sms_sent", "panel_updated"];
+    let online = connection?.connected !== false;
+    const wake = () => {
+      if (this._updates !== updates || batch) return;
+      batch = setTimeout(() => {
+        batch = null;
+        this._requestSync();
+      }, 50);
+    };
+    const updateFallback = () => {
+      const live = online && unsubscribers.length === types.length && this._panelPush;
+      if (live) {
+        clearInterval(fallback);
+        fallback = null;
+      } else if (!fallback) {
+        fallback = setInterval(wake, 4000);
+      }
+    };
+    const ready = () => {
+      online = true;
+      this._requestSync(true);
+    };
+    const disconnected = () => {
+      online = false;
+      updateFallback();
+    };
+    const resume = () => {
+      if (!document.hidden) this._requestSync(true);
+    };
+    const updates = this._updates = {
+      connection,
+      updateFallback,
+      stop: () => {
+        clearTimeout(batch);
+        clearInterval(check);
+        clearInterval(fallback);
+        document.removeEventListener("visibilitychange", resume);
+        connection?.removeEventListener("ready", ready);
+        connection?.removeEventListener("disconnected", disconnected);
+        for (const unsubscribe of unsubscribers) unsubscribe();
+      },
+    };
+    // Modem polling is managed by the coordinator, independent of the UI.
+    const check = setInterval(() => this._requestSync(true), 60000);
+    updateFallback();
+    document.addEventListener("visibilitychange", resume);
+    this._loadStatus();
+    this._requestSync(true).then(() => {
+      if (this._updates === updates && !this._chatLinkReady) this._restoreActiveChat();
+    });
+    if (!connection?.subscribeEvents) return;
+    connection.addEventListener("ready", ready);
+    connection.addEventListener("disconnected", disconnected);
+    // HA restores established subscriptions when this connection reconnects.
+    for (const type of types) {
+      connection.subscribeEvents(wake, "sms_gammu_viewer_" + type).then(unsubscribe => {
+        if (this._updates !== updates) return unsubscribe();
+        unsubscribers.push(unsubscribe);
+        if (unsubscribers.length === types.length) {
+          updateFallback();
+          wake(); // Cover the gap between the initial snapshot and subscription.
+        }
+      }).catch(() => {
+        // A denied subscription keeps the journal fallback active.
+      });
+    }
   }
 
-  _stopTimer() {
-    if (this._timer) { clearInterval(this._timer); this._timer = null; }
-    if (this._eventTimer) { clearInterval(this._eventTimer); this._eventTimer = null; }
+  _requestSync(full = false) {
+    // At most one request batch in flight and one coalesced follow-up.
+    this._syncFull ||= full;
+    if (!this._queuedSync) {
+      this._queuedSync = Promise.resolve(this._syncRunning).then(() => {
+        this._queuedSync = null;
+        if (!this._updates) return;
+        const refresh = this._syncFull;
+        this._syncFull = false;
+        this._syncRunning = this._syncPanel(refresh).catch(() => {
+          this._syncFull ||= refresh || this._lastEventId === null;
+          this._panelPush = false; // Retry via the short fallback interval.
+        }).finally(() => this._updates?.updateFallback());
+        return this._syncRunning;
+      });
+    }
+    return this._queuedSync;
   }
 
-  async _pollEvents() {
-    try {
-      const data = await this._api(`events?since=${this._lastEventId}`);
-      if (!data.events?.length) {
-        this._eventsInitialized = true;
-        return;
-      }
-
-      // При первой загрузке страницы просто синхронизируем счётчик,
-      // не обрабатывая накопленные за время простоя события (иначе
-      // старые тосты вроде "Не ответили" всплывают заново при F5)
-      if (!this._eventsInitialized) {
-        this._lastEventId = data.last_id;
-        this._eventsInitialized = true;
-        return;
-      }
-
+  async _syncPanel(full) {
+    const initial = this._lastEventId === null;
+    const query = initial ? "cursor_only=1" : `since=${this._lastEventId}`;
+    const data = await this._api(`events?${query}`).catch(() => null);
+    this._panelPush = Boolean(data?.panel_push);
+    if (!this._updates) return;
+    if (!data) {
+      if (full) {
+      await this._load();
+      this.shadowRoot?.querySelector(".sms-tools")?.refreshQueue?.();
+    }
+      return;
+    }
+    // Never replay old call toasts on first open or after a coordinator restart.
+    const reset = !initial && (data.last_id < this._lastEventId || data.events[0]?.id > this._lastEventId + 1);
+    if (initial || reset) {
+      if (!initial) this._phonebookLoaded = false;
+      await this._load();
       this._lastEventId = data.last_id;
-
+      return;
+    }
+    const calls = [];
+    if (data.events.length) {
       let needContacts = false;
       let needMessages = false;
       let needPhonebook = false;
 
       for (const ev of data.events) {
-        if (ev.type === "new_message") {
+        if (ev.type === "queue_changed") {
+          this.shadowRoot.querySelector(".sms-tools")?.refreshQueue?.();
+        } else if (ev.type === "new_message") {
           needContacts = true;
           if (ev.data.number === this._activeNumber) {
             needMessages = true;
           }
-        } else if (ev.type === "message_deleted" || ev.type === "contact_deleted" || ev.type === "contact_read" || ev.type === "contact_unread" || ev.type === "contact_muted") {
+        } else if ([
+          "message_read", "message_deleted", "contact_deleted",
+          "contact_read", "contact_unread", "contact_muted", "contact_archived",
+        ].includes(ev.type)) {
           needContacts = true;
+          if (ev.type === "contact_muted") needPhonebook = true;
           needMessages = true;
-        } else if (ev.type === "contact_saved" || ev.type === "contact_deleted_pb") {
-          needContacts = true;
-          needPhonebook = true;
-        } else if (ev.type === "brand_logo_changed") {
+        } else if (["contact_saved", "contact_deleted_pb", "brand_logo_changed"].includes(ev.type)) {
           needContacts = true;
           needPhonebook = true;
         } else if (ev.type === "modem_status") {
@@ -1890,30 +2023,35 @@ class SmsGammuPanel extends HTMLElement {
           }
           this._renderStatusBar();
         } else if (ev.type === "call_ended") {
-          this._onCallEnded(ev.data);
+          calls.push(ev.data);
         }
       }
 
-      if (needContacts) {
+      if (needPhonebook) {
+        this._contactsSignature = null;
+        this._phonebook = await this._api("phonebook");
+        this._phonebookLoaded = true;
+        if (this._activeTab === "phonebook") this._renderPhonebook();
+      }
+      if (!full && needContacts) {
+        this._contactsSignature = null;
         this._contacts = await this._api("contacts");
         this._renderContacts();
         this._updateBadge();
       }
-      if (needPhonebook) {
-        this._phonebook = await this._api("phonebook");
-        this._phonebookLoaded = true;
-        this._renderContacts();
-        if (this._activeTab === "phonebook") this._renderPhonebook();
-        if (this._activeNumber && this._activeTab === "chats") this._renderMessages();
-      }
-      if (needMessages && this._activeNumber && this._activeTab === "chats") {
+      if (!full && needMessages && this._activeNumber && this._activeTab === "chats") {
         const number = this._activeNumber;
         const messages = await this._api(`messages/${encodeURIComponent(number)}`);
-        if (number !== this._activeNumber) return;
-        this._messages = messages;
-        this._renderMessages();
+        if (number === this._activeNumber) this._messages = messages;
       }
-    } catch (_) {}
+      if (!full && (needMessages || needPhonebook)) this._renderMessages();
+    }
+    if (full) {
+      await this._load();
+      this.shadowRoot?.querySelector(".sms-tools")?.refreshQueue?.();
+    }
+    this._lastEventId = data.last_id;
+    for (const call of calls) this._onCallEnded(call);
   }
 
   async _resolveChatNumber(number) {
@@ -1968,6 +2106,8 @@ class SmsGammuPanel extends HTMLElement {
 
     const root = this.shadowRoot.getElementById("root");
     const opening = !root.classList.contains("chat-open");
+    this._messageTools();
+    this._linkPreviews = new Map();
     this._activeNumber = number;
     this._messages = [];
     this._firstRender = true;
@@ -2057,39 +2197,35 @@ class SmsGammuPanel extends HTMLElement {
     }
   }
 
-  async _toggleMute(number) {
-    const contact = this._contacts.find((c) => c.number === number);
-    const currentlyMuted = contact?.is_muted || false;
-    try {
-      const action = currentlyMuted ? "unmute" : "mute";
-      await this._api(`${action}/${encodeURIComponent(number)}`, "POST");
-      if (contact) contact.is_muted = !currentlyMuted;
-      this._updateMuteBtn(!currentlyMuted);
-      this._renderContacts();
-    } catch (e) {
-      this._showToast(this._t("send_error") + ": " + e.message);
-    }
+  _toolDialog(title, content) {
+    const dialog = document.createElement("dialog");
+    dialog.className = "sms-tools";
+    dialog.innerHTML = `<header><strong>${this._esc(title)}</strong>
+      <button class="icon-btn" title="${this._t("cancel")}"><ha-icon icon="mdi:close"></ha-icon></button></header>${content}`;
+    dialog.querySelector("header button").onclick = () => dialog.close();
+    dialog.onclose = () => dialog.remove();
+    this.shadowRoot.append(dialog);
+    dialog.showModal();
+    return dialog;
   }
 
-  async _togglePhonebookMute(number) {
-    const pbContact = this._phonebook.find((c) => c.number === number);
-    const currentlyMuted = pbContact?.is_muted || false;
-    try {
-      const action = currentlyMuted ? "unmute" : "mute";
-      await this._api(`${action}/${encodeURIComponent(number)}`, "POST");
-      if (pbContact) pbContact.is_muted = !currentlyMuted;
-      // Синхронизируем со списком диалогов и шапкой открытого чата,
-      // если этот же номер там тоже представлен
-      const listContact = this._contacts.find((c) => c.number === number);
-      if (listContact) listContact.is_muted = !currentlyMuted;
-      if (this._activeNumber === number) {
-        this._updateMuteBtn(!currentlyMuted);
-      }
-      this._renderPhonebook();
-      this._renderContacts();
-    } catch (e) {
-      this._showToast(this._t("send_error") + ": " + e.message);
-    }
+  _toggleMute(number) {
+    const contact = this._contacts.find(c => c.number === number) || this._phonebook.find(c => c.number === number);
+    const apply = async (action, seconds) => {
+      await this._api(seconds ? "mute_for" : `${action}/${encodeURIComponent(number)}`, "POST", {number, seconds});
+      await this._refreshContacts();
+      this._phonebook = await this._api("phonebook");
+      if (this._activeTab === "phonebook") this._renderPhonebook();
+      if (this._activeNumber === number) this._updateMuteBtn(action !== "unmute");
+    };
+    if (contact?.is_muted) return apply("unmute").catch(e => this._showToast(e.message));
+    const choices = [[3600,"muteHour"],[28800,"muteEight"],[86400,"muteDay"],[604800,"muteWeek"],[0,"muteAlways"]];
+    const dialog = this._toolDialog(this._t("notifications_off"), choices.map(([seconds,key]) =>
+      `<button class="msg-ctx-item" data-seconds="${seconds}"><ha-icon icon="mdi:bell-off-outline"></ha-icon>${this._t(key)}</button>`).join(""));
+    dialog.querySelectorAll("[data-seconds]").forEach(btn => btn.onclick = () => {
+      dialog.close();
+      apply("mute", Number(btn.dataset.seconds)).catch(e => this._showToast(e.message));
+    });
   }
 
   _updateMuteBtn(isMuted) {
@@ -2151,7 +2287,7 @@ class SmsGammuPanel extends HTMLElement {
     try {
       await this._api("poll_now", "POST");
       await new Promise((r) => setTimeout(r, 1500));
-      await this._load();
+      await this._requestSync(true);
     } catch (e) {
       this._error = e.message;
       this._renderMessages();
@@ -2391,15 +2527,15 @@ class SmsGammuPanel extends HTMLElement {
   }
 
   _filteredContacts(folderId = this._activeFolderId, search = this._search) {
-    let contacts = this._contacts;
+    let contacts = this._contacts.filter(c => Boolean(c.is_archived) === (folderId === "archive"));
     if (folderId === "brands") {
       contacts = contacts.filter((contact) => this._isInBrandsFolder(contact));
     } else if (folderId === "people") {
       contacts = contacts.filter((contact) => this._isInPeopleFolder(contact));
-    } else if (folderId !== "all") {
+    } else if (folderId !== "all" && folderId !== "archive") {
       const folder = this._chatFolders.find((item) => item.id === folderId);
       const numbers = new Set(folder?.numbers || []);
-      contacts = contacts.filter((c) => numbers.has(c.number));
+      contacts = contacts.filter((c) => numbers.has(c.number) || matchesRule(folder?.rule, c));
     }
     if (!search.trim()) return contacts;
     const q = search.toLowerCase();
@@ -2541,6 +2677,202 @@ class SmsGammuPanel extends HTMLElement {
         } catch (_) {}
       });
     });
+  }
+
+  _renderLinkCard(button, preview) {
+    const link = document.createElement("a");
+    link.className = "link-preview";
+    link.href = button.dataset.href;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    const host = document.createElement("small");
+    host.textContent = preview.host;
+    link.append(host);
+    if (preview.image) {
+      const img = document.createElement("img");
+      img.alt = "";
+      img.loading = "lazy";
+      img.onerror = () => img.remove();
+      img.src = preview.image;
+      link.append(img);
+    }
+    for (const [tag, value] of [["strong", preview.title], ["span", preview.description]]) {
+      if (!value) continue;
+      const line = document.createElement(tag);
+      line.textContent = value;
+      link.append(line);
+    }
+    button.replaceWith(link);
+  }
+
+  async _loadLinkPreview(button) {
+    const url = button.dataset.href;
+    const cache = this._linkPreviews;
+    const area = this.shadowRoot.getElementById("messages-area");
+    const buttons = () => Array.from(area.querySelectorAll("button.link-preview")).filter(b => b.dataset.href === url);
+    for (const item of buttons()) {
+      item.disabled = true;
+      item.textContent = this._t("previewLoading");
+    }
+    try {
+      const preview = await this._api("link_preview", "POST", {url});
+      if (cache !== this._linkPreviews) return;
+      if (cache.size >= 8) cache.delete(cache.keys().next().value);
+      cache.set(url, preview);
+      const atBottom = area.scrollHeight - area.clientHeight - area.scrollTop < 24;
+      for (const item of buttons()) this._renderLinkCard(item, preview);
+      if (atBottom) area.scrollTop = area.scrollHeight;
+    } catch {
+      if (cache !== this._linkPreviews) return;
+      for (const item of buttons()) {
+        item.disabled = false;
+        item.textContent = this._t("previewRetry") + " · " + new URL(url).hostname;
+      }
+    }
+  }
+
+  _messageTools(mode, id) {
+    const bar = this.shadowRoot.getElementById("message-tools");
+    this._selectedIds = mode === "select" ? new Set([id]) : null;
+    this._matchId = null;
+    bar.hidden = !mode;
+    bar.replaceChildren();
+    this.shadowRoot.querySelectorAll(".sms-marked").forEach(el => el.classList.remove("sms-marked"));
+    if (!mode) return;
+    const icon = (action, name, key) => `<button class="icon-btn" data-tool="${action}" title="${this._t(key)}"><ha-icon icon="mdi:${name}"></ha-icon></button>`;
+    bar.innerHTML = icon("close", "close", "cancel") + (this._selectedIds
+      ? `<output></output><button class="tool-all"></button>${icon("delete", "delete-outline", "removeSelected")}`
+      : `<input type="search" placeholder="${this._t("findChat")}"><output></output>${icon("prev","chevron-up","prevMatch")}${icon("next","chevron-down","nextMatch")}`);
+    bar.querySelector('[data-tool="close"]').onclick = () => this._messageTools();
+    bar.onkeydown = e => {
+      if (e.key === "Escape") this._messageTools();
+      if (e.key === "Enter" && e.target.matches("input")) this._syncMessageTools(e.shiftKey ? -1 : 1);
+    };
+    if (this._selectedIds) {
+      bar.querySelector(".tool-all").onclick = () => {
+        const rows = this.shadowRoot.querySelectorAll("#messages-area .msg-bubble");
+        this._selectedIds = new Set(rows.length === this._selectedIds.size ? [] : Array.from(rows, r => Number(r.dataset.id)));
+        this._syncMessageTools();
+      };
+      bar.querySelector('[data-tool="delete"]').onclick = async e => {
+        const ids = [...this._selectedIds], number = this._activeNumber;
+        if (!ids.length || !confirm(`${this._t("removeSelected")} (${ids.length})?`)) return;
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        try {
+          await this._api("delete_selected", "POST", {number, ids});
+          if (this._activeNumber === number) {
+            this._messageTools();
+            const removed = new Set(ids);
+            this._messages = this._messages.filter(m => !removed.has(m.id));
+            this._renderMessages();
+          }
+          await this._refreshContacts();
+        } catch (error) {
+          btn.disabled = false;
+          this._showToast(error.message);
+        }
+      };
+    } else {
+      const field = bar.querySelector("input");
+      field.oninput = () => { this._matchId = null; this._syncMessageTools(0); };
+      bar.querySelector('[data-tool="prev"]').onclick = () => this._syncMessageTools(-1);
+      bar.querySelector('[data-tool="next"]').onclick = () => this._syncMessageTools(1);
+      field.focus();
+    }
+    this._syncMessageTools();
+  }
+
+  _syncMessageTools(step) {
+    const bar = this.shadowRoot.getElementById("message-tools");
+    if (bar.hidden) return;
+    const rows = [...this.shadowRoot.querySelectorAll("#messages-area .msg-bubble")];
+    const out = bar.querySelector("output");
+    if (this._selectedIds) {
+      this._selectedIds = new Set(rows.map(r => Number(r.dataset.id)).filter(id => this._selectedIds.has(id)));
+      rows.forEach(r => r.classList.toggle("sms-marked", this._selectedIds.has(Number(r.dataset.id))));
+      out.textContent = this._selectedIds.size;
+      bar.querySelector(".tool-all").textContent = this._t(rows.length === this._selectedIds.size ? "clearSelection" : "selectAllMsg");
+      bar.querySelector('[data-tool="delete"]').disabled = !this._selectedIds.size;
+      return;
+    }
+    const query = bar.querySelector("input").value.trim().toLowerCase();
+    const matches = query ? rows.filter(r => r.querySelector(".msg-text").textContent.toLowerCase().includes(query)) : [];
+    const n = matches.length;
+    const old = matches.findIndex(r => r.dataset.id === this._matchId);
+    const index = old < 0 ? n - 1 : (old + (step ?? 0) + n) % n;
+    this._matchId = matches[index]?.dataset.id;
+    rows.forEach(r => r.classList.toggle("sms-marked", r === matches[index]));
+    out.textContent = query ? `${index + 1}/${n}` : "";
+    if (step !== undefined) matches[index]?.scrollIntoView({block: "center"});
+  }
+
+  _openSchedule(fresh) {
+    const field = this.shadowRoot.getElementById(fresh ? "new-chat-text" : "send-input");
+    const number = fresh ? this.shadowRoot.getElementById("new-chat-number").value.trim() : this._activeNumber;
+    const text = field.value.trim();
+    const ready = text && text.length <= 4096 && /^\+?[0-9]+$/.test(number);
+    const dialog = this._toolDialog(this._t("queueTitle"), `
+      <p>${this._t("scheduleHint")}</p>
+      ${ready ? `<form><strong>${this._esc(number)}</strong><p>${this._esc(text)}</p>
+      <label>${this._t("queueDate")}<input type="datetime-local" required></label>
+      <button class="tool-all">${this._t("scheduleSms")}</button></form>` : ""}
+      <output></output><section></section>`);
+    const output = dialog.querySelector("output");
+    const section = dialog.querySelector("section");
+    let revision = 0;
+    const refresh = async () => {
+      const current = ++revision;
+      const jobs = await this._api("scheduled");
+      if (current !== revision || !dialog.open) return;
+      section.innerHTML = jobs.map(job => `<article>
+        <strong>${this._esc(job.number)}</strong> · ${new Date(job.due * 1000).toLocaleString()}
+        <p>${this._esc(job.text)}</p>${this._t("queue_" + job.state)}
+        ${job.state === "sending" ? "" : `<button class="tool-all" data-job="${job.id}">${this._t(job.state === "pending" ? "queueCancel" : "queueClear")}</button>`}
+      </article>`).join("") || this._t("queueEmpty");
+    };
+    const fail = err => { output.textContent = err.message; };
+    dialog.refreshQueue = () => refresh().catch(fail);
+    dialog.refreshQueue();
+    section.onclick = e => {
+      const btn = e.target.closest("[data-job]");
+      if (!btn || !confirm(btn.textContent + "?")) return;
+      btn.disabled = true;
+      this._api("cancel_scheduled", "POST", {id: Number(btn.dataset.job)}).catch(fail).then(dialog.refreshQueue);
+    };
+    if (!ready) {
+      if (text) output.textContent = this._t("queueInvalid");
+      return;
+    }
+    const form = dialog.querySelector("form");
+    const date = form.querySelector("input");
+    const later = new Date(Date.now() + 3600000);
+    date.value = new Date(later.getTime() - later.getTimezoneOffset() * 60000).toISOString().slice(0,16);
+    form.onsubmit = async e => {
+      e.preventDefault();
+      const when = new Date(date.value);
+      if (!(when > new Date()) || when - Date.now() > 366 * 86400000) {
+        output.textContent = this._t("queueInvalid");
+        return;
+      }
+      const btn = form.querySelector("button");
+      if (btn.disabled || !confirm(`${this._t("scheduleSms")} · ${number} · ${when.toLocaleString()}?`)) return;
+      btn.disabled = true;
+      try {
+        await this._api("schedule", "POST", {number, text, due: Math.floor(when.getTime()/1000)});
+        if ((fresh || number === this._activeNumber) && field.value.trim() === text) {
+          field.value = "";
+          field.dispatchEvent(new Event("input"));
+          if (fresh) this._closeNewChat();
+        }
+        form.remove();
+        output.textContent = this._t("queueSaved");
+        dialog.refreshQueue();
+      } catch (err) {
+        btn.disabled = false;
+        fail(err);
+      }
+    };
   }
 
   async _sendSms() {
@@ -2700,15 +3032,15 @@ class SmsGammuPanel extends HTMLElement {
       ".pb-d-name { font-size:16px; font-weight:600; color: var(--primary-text-color, #111); }",
       ".pb-d-num  { font-size:13px; color: var(--secondary-text-color, #666); margin-top:2px; }",
       ".pb-d-btn {",
-      "  display:flex; align-items:center; gap:16px;",
-      "  width:100%; padding:15px 24px;",
+      "  display:flex; align-items:center; gap:12px;",
+      "  width:100%; min-height:44px; padding:10px 18px;",
       "  border:none; background:none; cursor:pointer;",
-      "  font-size:15px; color: var(--primary-text-color, #111);",
+      "  font-size:14px; color: var(--primary-text-color, #111);",
       "  font-family:inherit; text-align:left;",
       "  transition: background .15s;",
       "}",
-      ".pb-d-btn:active { background: rgba(0,0,0,.06); }",
-      ".pb-d-btn.danger { color: #e53935; }",
+      ".pb-d-btn:is(:hover,:focus-visible,:active) { background: color-mix(in srgb,var(--primary-color) 12%,transparent); }",
+      ".pb-d-btn.danger { color: var(--error-color, #e53935); }",
     ].join(" ");
     document.head.appendChild(style);
 
@@ -2745,7 +3077,7 @@ class SmsGammuPanel extends HTMLElement {
       this._switchTab(); this._selectContact(n);
     });
     dialog.querySelector("#pb-d-mute").addEventListener("click", () => {
-      const n = this._pbSheetNumber; dialog.close(); this._togglePhonebookMute(n);
+      const n = this._pbSheetNumber; dialog.close(); this._toggleMute(n);
     });
     dialog.querySelector("#pb-d-edit").addEventListener("click", () => {
       const n = this._pbSheetNumber; dialog.close();
@@ -2842,6 +3174,8 @@ class SmsGammuPanel extends HTMLElement {
       const callBtn = this.shadowRoot.getElementById("call-contact-btn");
       if (callBtn) callBtn.style.display = "none";
       const muteBtn = this.shadowRoot.getElementById("mute-contact-btn");
+      this._messageTools();
+      this.shadowRoot.getElementById("find-chat").hidden = true;
       if (muteBtn) muteBtn.style.display = "none";
       const profileAvatar = this.shadowRoot.getElementById("chat-profile-avatar");
       if (profileAvatar) profileAvatar.style.display = "none";
@@ -3012,7 +3346,7 @@ class SmsGammuPanel extends HTMLElement {
           const contact = this._phonebook.find((c) => c.number === number);
           this._openContactEditor(contact);
         } else if (action === "mute") {
-          this._togglePhonebookMute(number);
+          this._toggleMute(number);
         } else if (action === "delete") {
           this._deleteContactFromBook(number);
         }
@@ -3568,7 +3902,7 @@ class SmsGammuPanel extends HTMLElement {
         this._contacts = [];
         this._messages = [];
         this._activeNumber = null;
-        await this._load();
+        await this._requestSync(true);
         this._renderContacts();
         this._renderStatusPage();
       } catch (e) {
@@ -3774,6 +4108,7 @@ class SmsGammuPanel extends HTMLElement {
                 placeholder="Текст сообщения…" style="resize:none"></textarea>
               <div class="new-chat-actions">
                 <button class="btn-cancel" id="new-chat-cancel">Отмена</button>
+                <button class="icon-btn" id="new-schedule" title="${this._t('queueTitle')}"><ha-icon icon="mdi:clock-outline"></ha-icon></button>
                 <button class="btn-start" id="new-chat-send" disabled>Отправить</button>
               </div>
             </div>
@@ -3794,8 +4129,7 @@ class SmsGammuPanel extends HTMLElement {
               <div class="chat-title" id="chat-title">Выберите диалог</div>
               <div class="chat-subtitle" id="chat-subtitle"></div>
             </div>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-            </button>
+            <button class="icon-btn" id="find-chat" hidden title="${this._t('findChat')}"><ha-icon icon="mdi:magnify"></ha-icon></button>
             <button class="icon-btn" id="call-contact-btn" title="Позвонить" style="display:none">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>
@@ -3817,6 +4151,7 @@ class SmsGammuPanel extends HTMLElement {
               </svg>
             </button>
           </div>
+          <div id="message-tools" hidden></div>
           <div class="pinned-banner" id="pinned-banner"><div class="pinned-banner-shell"><button class="pinned-jump" id="pinned-jump"><ha-icon icon="mdi:pin-outline"></ha-icon><span id="pinned-text"></span></button><button class="pinned-list" id="pinned-list" aria-label="Все закреплённые"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 4.5v5l-2 2h6l-2-2v-5"/><path d="M9.5 11.5v5"/><path d="M15 7h6M15 11h6M15 15h6"/></svg></button></div></div>
           <div class="floating-date" aria-hidden="true"></div>
           <div class="messages-area" id="messages-area">
@@ -3833,6 +4168,7 @@ class SmsGammuPanel extends HTMLElement {
           <div class="send-bar" id="send-bar" style="display:none; flex-wrap:wrap">
             <div class="char-counter" id="char-counter" style="width:100%; display:none"></div>
             <textarea class="send-input" id="send-input" rows="1" placeholder="Написать сообщение…"></textarea>
+            <button class="icon-btn" id="chat-schedule" title="${this._t('queueTitle')}"><ha-icon icon="mdi:clock-outline"></ha-icon></button>
             <button class="send-btn" id="send-btn" disabled title="Отправить">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="22" y1="2" x2="11" y2="13"/>
@@ -3899,6 +4235,33 @@ class SmsGammuPanel extends HTMLElement {
     const numInput  = this.shadowRoot.getElementById("new-chat-number");
     const txtInput  = this.shadowRoot.getElementById("new-chat-text");
     const sendBtn2  = this.shadowRoot.getElementById("new-chat-send");
+    this.shadowRoot.getElementById("new-schedule").onclick = () => this._openSchedule(true);
+    this.shadowRoot.getElementById("chat-schedule").onclick = () => this._openSchedule(false);
+    this.shadowRoot.getElementById("find-chat").onclick = () => this._messageTools("search");
+    const messageList = this.shadowRoot.getElementById("messages-area");
+    for (const type of ["pointerdown", "contextmenu", "click"]) {
+      messageList.addEventListener(type, event => {
+        const bubble = event.target.closest(".msg-bubble");
+        const button = event.target.closest(".code-copy, .link-preview");
+        if (!this._selectedIds && button?.matches("a.link-preview")) {
+          event.stopPropagation();
+          return;
+        }
+        if (!bubble || (!button && !this._selectedIds)) return;
+        event.stopPropagation();
+        if (type !== "pointerdown") event.preventDefault();
+        if (type !== "click") return;
+        if (this._selectedIds) {
+          const id = Number(bubble.dataset.id);
+          if (!this._selectedIds.delete(id)) this._selectedIds.add(id);
+          this._syncMessageTools();
+        } else if (button.matches(".link-preview")) {
+          this._loadLinkPreview(button);
+        } else {
+          this._copyToClipboard(button.dataset.code).then(ok => this._showToast(this._t(ok ? "copied" : "copy_failed")));
+        }
+      }, true);
+    }
 
     const checkReady = () => {
       sendBtn2.disabled = !numInput.value.trim() || !txtInput.value.trim();
@@ -4355,15 +4718,7 @@ class SmsGammuPanel extends HTMLElement {
           if (c) c.unread = shouldMarkRead ? 0 : Math.max(1, c.unread || 0);
           this._renderContacts();
         } else if (action === "mute") {
-          const c = this._contacts.find(x => x.number === number);
-          const isMuted = c?.is_muted || false;
-          const endpoint = isMuted ? `unmute/${encodeURIComponent(number)}` : `mute/${encodeURIComponent(number)}`;
-          if (c) c.is_muted = !isMuted;
-          this._renderContacts();
-          this._api(endpoint, "POST").catch(() => {
-            if (c) c.is_muted = isMuted;
-            this._renderContacts();
-          });
+          this._toggleMute(number);
         } else if (action === "delete") {
           if (confirm(this._t("delete_msg") + "?")) {
             await this._api(`delete_contact/${encodeURIComponent(number)}`, "POST").catch(() => {});
@@ -4765,6 +5120,9 @@ class SmsGammuPanel extends HTMLElement {
     if (this._folderOptions.brands_enabled) {
       tabs.push({ id: "brands", name: this._t("brands_folder"), icon: "mdi:tag-outline", system: true });
     }
+    if (this._contacts.some(c => c.is_archived)) {
+      tabs.push({ id: "archive", name: this._t("archiveTab"), icon: "mdi:archive-outline", system: true });
+    }
     tabs.push(...this._chatFolders.map((folder) => ({ ...folder, system: false })));
     const byId = new Map(tabs.map((folder) => [folder.id, folder]));
     const ordered = [];
@@ -4908,14 +5266,15 @@ class SmsGammuPanel extends HTMLElement {
     const contact = this._contacts.find((item) => item.number === number);
     if (!contact) return;
     const mobile = window.matchMedia?.("(max-width: 580px)").matches === true;
-    const folders = this._folderTabDefinitions().filter((folder) => folder.id !== "all");
+    const folders = this._folderTabDefinitions().filter((folder) => folder.id !== "all" && folder.id !== "archive");
     const brandSelected = this._isInBrandsFolder(contact);
     const rows = folders.map((folder) => {
       const isPeople = folder.id === "people";
       const isBrands = folder.id === "brands";
       const custom = !isPeople && !isBrands ? this._chatFolders.find((item) => item.id === folder.id) : null;
-      const checked = isPeople ? this._isInPeopleFolder(contact) : isBrands ? brandSelected : Boolean(custom?.numbers?.includes(number));
-      return `<label class="chat-folder-menu-row"><input type="checkbox" data-menu-folder="${this._esc(folder.id)}" ${checked ? "checked" : ""}/><span>${folder.system && folder.icon ? `<ha-icon icon="${folder.icon}"></ha-icon>` : this._esc(folder.icon || "") + " "}${this._esc(folder.name)}</span></label>`;
+      const automatic = matchesRule(custom?.rule, contact);
+      const checked = isPeople ? this._isInPeopleFolder(contact) : isBrands ? brandSelected : automatic || Boolean(custom?.numbers?.includes(number));
+      return `<label class="chat-folder-menu-row"><input type="checkbox" data-menu-folder="${this._esc(folder.id)}" ${automatic ? "disabled" : ""} ${checked ? "checked" : ""}/><span>${folder.system && folder.icon ? `<ha-icon icon="${folder.icon}"></ha-icon>` : this._esc(folder.icon || "") + " "}${this._esc(folder.name)}</span></label>`;
     }).join("");
     const menu = document.createElement("div");
     menu.className = mobile ? "chat-folder-menu chat-folder-menu-sheet" : "chat-folder-menu";
@@ -4926,6 +5285,7 @@ class SmsGammuPanel extends HTMLElement {
         <button class="chat-folder-menu-row" id="chat-action-folders"><span class="chat-folder-menu-icon"><ha-icon aria-hidden="true" icon="mdi:folder-outline"></ha-icon></span><span>${this._esc(this._t("add_to_folder"))}</span><span class="chat-folder-menu-chevron">›</span></button>
         <button class="chat-folder-menu-row" id="chat-action-unread"><span class="chat-folder-menu-icon"><ha-icon aria-hidden="true" icon="${contact.unread > 0 ? 'mdi:email-open-outline' : 'mdi:email-outline'}"></ha-icon></span><span>${this._esc(this._t(contact.unread > 0 ? "mark_read" : "mark_unread"))}</span></button>
         <button class="chat-folder-menu-row" id="chat-action-pin"><span class="chat-folder-menu-icon"><ha-icon aria-hidden="true" icon="mdi:pin-outline"></ha-icon></span><span>${this._esc(pinLabel)}</span></button>
+        <button class="chat-folder-menu-row" id="chat-action-archive"><span class="chat-folder-menu-icon"><ha-icon icon="mdi:archive-outline"></ha-icon></span><span>${this._t(contact.is_archived ? "restoreChat" : "archiveChat")}</span></button>
         <button class="chat-folder-menu-row" id="chat-action-mute"><span class="chat-folder-menu-icon"><ha-icon aria-hidden="true" icon="${contact.is_muted ? 'mdi:bell-outline' : 'mdi:bell-off-outline'}"></ha-icon></span><span>${this._esc(muteLabel)}</span></button>
         <button class="chat-folder-menu-row danger" id="chat-action-delete"><span class="chat-folder-menu-icon"><ha-icon aria-hidden="true" icon="mdi:delete-outline"></ha-icon></span><span>${this._esc(this._t("delete_msg"))}</span></button>
       </div>
@@ -5080,6 +5440,11 @@ class SmsGammuPanel extends HTMLElement {
         this._renderContacts();
       });
     });
+    menu.querySelector("#chat-action-archive").onclick = () => {
+      close();
+      this._api("archive", "POST", { number, enabled: !contact.is_archived })
+        .then(() => this._refreshContacts()).catch(e => this._showToast(e.message));
+    };
     menu.querySelector("#chat-action-mute")?.addEventListener("click", () => {
       close();
       this._toggleMute(number);
@@ -5144,6 +5509,7 @@ class SmsGammuPanel extends HTMLElement {
       <div class="contact-form-header"><h2>${this._esc(folder ? this._t("edit_folder") : this._t("new_folder"))}</h2></div>
       <label class="folder-edit-field">${this._esc(this._t("folder_name"))}<input id="folder-name" maxlength="80" value="${this._esc(current.name)}" /></label>
       <label class="folder-edit-field">${this._esc(this._t("folder_icon"))}<input id="folder-icon" maxlength="8" placeholder="…" value="${this._esc(current.icon || "")}" /></label>
+      <label class="folder-edit-field">${this._t("autoRule")}<input id="folder-rule" maxlength="256" value="${this._esc(current.rule || "")}" /></label>
       ${folder ? `<label class="folder-edit-field">Позиция в списке папок<select id="folder-position">${folderTabs.map((item, index) => `<option value="${index}" ${index === currentPosition ? "selected" : ""}>${index + 1}. ${this._esc(item.name)}</option>`).join("")}</select></label>` : ""}
       <div class="folder-editor-list">${this._contacts.map((chat) => `<label class="folder-editor-chat"><input type="checkbox" data-folder-number="${this._esc(chat.number)}" ${selected.has(chat.number) ? "checked" : ""}/><span>${this._esc(chat.contact_name || chat.number)}</span></label>`).join("")}</div>
       <div class="contact-form-actions">${folder ? `<button class="danger" id="folder-delete">${this._esc(this._t("delete_folder"))}</button>` : ""}<button id="folder-cancel">${this._esc(this._t("cancel"))}</button><button class="primary" id="folder-save">${this._esc(this._t("save"))}</button></div>
@@ -5165,7 +5531,7 @@ class SmsGammuPanel extends HTMLElement {
       const name = modal.querySelector("#folder-name")?.value.trim();
       if (!name) return;
       const numbers = [...modal.querySelectorAll("[data-folder-number]:checked")].map((el) => el.dataset.folderNumber);
-      const next = { id: current.id, name, icon: modal.querySelector("#folder-icon")?.value.trim() || "", numbers };
+      const next = { id: current.id, name, rule: modal.querySelector("#folder-rule").value.trim(), icon: modal.querySelector("#folder-icon")?.value.trim() || "", numbers };
       const folders = folder ? this._chatFolders.map((item) => item.id === folder.id ? next : item) : [...this._chatFolders, next];
       await this._api("save_chat_folders", "POST", { folders });
       this._chatFolders = folders;
@@ -5260,7 +5626,7 @@ class SmsGammuPanel extends HTMLElement {
       this.shadowRoot.querySelector(".msg-ctx-menu")?.remove();
       if (!bubble) { console.error("no bubble"); return; }
       const msgId = parseInt(bubble.dataset.id);
-      const isStarred = bubble.dataset.starred === "1";
+
       const isMessagePinned = bubble.dataset.messagePinned === "1";
       const isOut = bubble.classList.contains("outgoing");
       const text = bubble.querySelector(".msg-text")?.textContent || "";
@@ -5268,9 +5634,10 @@ class SmsGammuPanel extends HTMLElement {
       const menu = document.createElement("div");
       menu.className = "msg-ctx-menu";
       menu.innerHTML = `
-        <div class="msg-ctx-item" data-action="copy"><ha-icon aria-hidden="true" icon="mdi:content-copy"></ha-icon> ${this._t("copy")}</div>
-        <div class="msg-ctx-item" data-action="pin-message"><ha-icon icon="${isMessagePinned ? 'mdi:pin-off-outline' : 'mdi:pin-outline'}" aria-hidden="true"></ha-icon> ${this._t(isMessagePinned ? "unpin" : "pin")}</div>
-        <div class="msg-ctx-item danger" data-action="delete"><ha-icon aria-hidden="true" icon="mdi:delete-outline"></ha-icon> ${this._t("delete_msg")}</div>
+        <button class="msg-ctx-item" data-action="select"><ha-icon icon="mdi:checkbox-marked-circle-outline"></ha-icon> ${this._t("selectMsg")}</button>
+        <button class="msg-ctx-item" data-action="copy"><ha-icon aria-hidden="true" icon="mdi:content-copy"></ha-icon> ${this._t("copy")}</button>
+        <button class="msg-ctx-item" data-action="pin-message"><ha-icon icon="${isMessagePinned ? 'mdi:pin-off-outline' : 'mdi:pin-outline'}" aria-hidden="true"></ha-icon> ${this._t(isMessagePinned ? "unpin" : "pin")}</button>
+        <button class="msg-ctx-item danger" data-action="delete"><ha-icon aria-hidden="true" icon="mdi:delete-outline"></ha-icon> ${this._t("delete_msg")}</button>
       `;
 
       const rect = bubble.getBoundingClientRect();
@@ -5285,53 +5652,21 @@ class SmsGammuPanel extends HTMLElement {
       if (x + mw > vw - 4) x = vw - mw - 4;
       if (y + mh > vh - 4) y = rect.top - mh + (mh * 0.25);
       menu.style.left = x + "px";
-      menu.style.top = y + "px";
+      menu.style.top = Math.max(4, Math.min(y, vh - mh - 4)) + "px";
 
       menu.querySelectorAll(".msg-ctx-item").forEach(item => {
         item.addEventListener("click", async () => {
           menu.remove();
           const action = item.dataset.action;
-          if (action === "copy") {
-            try {
-              if (navigator.clipboard && location.protocol === "https:") {
-                await navigator.clipboard.writeText(text);
-              } else {
-                // fallback для http
-                const ta = document.createElement("textarea");
-                ta.value = text;
-                ta.style.cssText = "position:fixed;top:-999px;left:-999px";
-                document.body.appendChild(ta);
-                ta.select();
-                document.execCommand("copy");
-                ta.remove();
-              }
-              this._showToast(this._t("copied"));
-            } catch(err) {
-              this._showToast(this._t("copy_failed"));
-            }
+          if (action === "select") {
+            this._messageTools("select", msgId);
+          } else if (action === "copy") {
+            const ok = await this._copyToClipboard(text);
+            this._showToast(this._t(ok ? "copied" : "copy_failed"));
           } else if (action === "pin-message") {
             await this._api(`${isMessagePinned ? "unpin_message" : "pin_message"}/${msgId}`, "POST").catch(() => {});
             const msg = this._messages.find(m => m.id === msgId);
             if (msg) msg.is_message_pinned = isMessagePinned ? 0 : 1;
-            this._renderMessages();
-          } else if (action === "star") {
-            const ep = isStarred ? `unstar/${msgId}` : `star/${msgId}`;
-            await this._api(ep, "POST").catch(() => {});
-            const newStarred = !isStarred;
-            bubble.dataset.starred = newStarred ? "1" : "0";
-            // Обновляем локально в this._messages
-            const msg = this._messages.find(m => m.id === msgId);
-            if (msg) msg.is_starred = newStarred ? 1 : 0;
-            // Обновляем звёздочку визуально
-            const meta = bubble.querySelector(".msg-meta");
-            meta?.querySelector(".star-icon")?.remove();
-            if (newStarred && meta) {
-              const s = document.createElement("span");
-              s.className = "star-icon"; s.style.fontSize = "11px"; s.style.marginRight = "2px";
-              s.innerHTML = '<ha-icon icon="mdi:star"></ha-icon>';
-              meta.insertBefore(s, meta.firstChild);
-            }
-            // Перерендерим всегда чтобы звёздочка в шаблоне тоже обновилась
             this._renderMessages();
           } else if (action === "delete") {
             if (!confirm(this._t("delete_msg") + "?")) return;
@@ -5344,7 +5679,15 @@ class SmsGammuPanel extends HTMLElement {
       const close = (ev) => {
         if (!ev.composedPath().includes(menu)) { menu.remove(); document.removeEventListener("pointerdown", close); }
       };
-      setTimeout(() => document.addEventListener("pointerdown", close), 300);
+      document.addEventListener("pointerdown", close);
+      menu.addEventListener("click", () => document.removeEventListener("pointerdown", close), {once:true});
+      menu.onkeydown = event => {
+        if (event.key === "Escape") {
+          document.removeEventListener("pointerdown", close);
+          menu.remove();
+        }
+      };
+      menu.querySelector("button").focus({preventScroll:true});
     } catch(err) {
       console.error("_showMsgCtxMenu error:", err);
     }
@@ -5629,7 +5972,10 @@ class SmsGammuPanel extends HTMLElement {
 
     const sendBar = this.shadowRoot.getElementById("send-bar");
 
+    this.shadowRoot.getElementById("find-chat").hidden = !this._activeNumber;
     if (!this._activeNumber) {
+      this._linkPreviews = null;
+      this._messageTools();
       this._dateDividers = [];
       this._messageView = null;
       this.shadowRoot.querySelector(".floating-date").classList.remove("visible");
@@ -5710,6 +6056,7 @@ class SmsGammuPanel extends HTMLElement {
       lastId: messages.at(-1)?.id ?? 0,
     };
     if (!messages.length) {
+      this._messageTools();
       this._dateDividers = [];
       this.shadowRoot.querySelector(".floating-date").classList.remove("visible");
       this._firstRender = false;
@@ -5731,10 +6078,12 @@ class SmsGammuPanel extends HTMLElement {
         html += `<div class="date-divider"><span>${this._esc(labels[i])}</span></div>`;
       }
       const isOut = m.direction === "out";
+      const code = !isOut && confirmationCode(m.text);
       const arrival = appended && m.id > previous.lastId;
       html += `
         <div class="msg-bubble ${isOut ? "outgoing" : (!m.is_read ? "unread" : "")}${grouped[i] ? " grouped" : ""}${grouped[i+1] ? " group-next" : ""}${arrival ? " msg-new" : ""}" data-id="${m.id}" data-starred="${m.is_starred ? '1' : '0'}" data-message-pinned="${m.is_message_pinned ? '1' : '0'}">
           <div class="msg-text">${linkifyMessage(m.text, (value) => this._esc(value))}</div>
+          ${code ? `<button class="code-copy" data-code="${code}"><ha-icon icon="mdi:content-copy"></ha-icon>${this._t("copyCode")} · ${code}</button>` : ""}
           <div class="msg-meta">
             ${!isOut && !m.is_read ? '<span class="msg-unread-dot"></span>' : ""}
             ${m.is_message_pinned ? '<span style="font-size:11px;margin-right:2px"><ha-icon aria-hidden="true" icon="mdi:pin-outline"></ha-icon></span>' : ''}${m.is_starred ? '<span style="font-size:11px;margin-right:2px"><ha-icon aria-hidden="true" icon="mdi:star"></ha-icon></span>' : ''}<span class="msg-date">${this._formatFull(m.date)}</span>
@@ -5743,6 +6092,23 @@ class SmsGammuPanel extends HTMLElement {
         </div>`;
     }
     area.innerHTML = html;
+    this._syncMessageTools();
+    this._linkPreviews ??= new Map();
+    for (const text of area.querySelectorAll(".msg-text:has(a.msg-link)")) {
+      const links = new Set(Array.from(text.querySelectorAll("a.msg-link"), a => a.href));
+      for (const href of links) {
+        const url = new URL(href);
+        if (url.port || !url.hostname.includes(".") || href.length > 2048) continue;
+        const preview = document.createElement("button");
+        preview.className = "link-preview";
+        preview.dataset.href = href;
+        preview.textContent = this._t("previewLink") + " · " + url.hostname;
+        preview.title = this._t("previewHint");
+        text.parentNode.insertBefore(preview, text.parentNode.querySelector(".msg-meta"));
+        const cached = this._linkPreviews.get(href);
+        if (cached) this._renderLinkCard(preview, cached);
+      }
+    }
     this._dateDividers = area.querySelectorAll(".date-divider");
     if (!this._pinnedScrollBound) {
       area.addEventListener("scroll", () => {

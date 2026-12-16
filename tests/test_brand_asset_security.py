@@ -124,9 +124,13 @@ class BrandAssetsTests(unittest.IsolatedAsyncioTestCase):
                                   _display_sender_name=lambda name: name),
             _notification_brand_image=AsyncMock(return_value=image),
         )
-        await ns["_notify"](coord, "+79991234567", "Test")
+        await ns["_notify"](coord, "+79991234567", "Test", 12)
         mobile_data = hass.services.async_call.call_args_list[0].args[2]["data"]
         self.assertEqual(mobile_data["attachment"], {"url": "https://ha.example" + image["url"] + "?authSig=test", "content-type": "png"})
+        reply = mobile_data["actions"][0]
+        self.assertEqual(reply["action"], "reply_id:12:+79991234567")
+        self.assertEqual(reply["behavior"], "textInput")
+        self.assertFalse(reply["authenticationRequired"])
         attachment = urlsplit(mobile_data["attachment"]["url"])
         self.assertEqual(attachment.scheme, "https")
         self.assertEqual(attachment.path, image["url"])
@@ -137,8 +141,13 @@ class BrandAssetsTests(unittest.IsolatedAsyncioTestCase):
         signer.assert_called_once()
         hass.services.async_call.reset_mock()
         ns["get_url"].side_effect = RuntimeError
-        await ns["_notify"](coord, "+79991234567", "Still deliver SMS")
+        await ns["_notify"](coord, "+79991234567", "Still deliver SMS", 13)
         self.assertNotIn("attachment", hass.services.async_call.call_args_list[0].args[2]["data"])
+
+        hass.services.async_call.reset_mock()
+        await ns["_notify"](coord, "1Brand", "Test", 14)
+        actions = hass.services.async_call.call_args_list[0].args[2]["data"]["actions"]
+        self.assertFalse(any(action.get("behavior") == "textInput" for action in actions))
 
     async def test_no_direct_file_metadata_calls_in_async_functions(self):
         class Check(ast.NodeVisitor):
