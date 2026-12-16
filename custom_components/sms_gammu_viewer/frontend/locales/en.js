@@ -10,7 +10,6 @@ export default {
   previewLink: "Load preview",
   previewHint: "Home Assistant will request the page from the site",
   previewLoading: "Loading preview…",
-  previewRetry: "Preview unavailable · Retry",
   archiveTab: "Archive",
   archiveChat: "Archive chat",
   restoreChat: "Unarchive",

@@ -3,9 +3,12 @@ from __future__ import annotations
 
 import asyncio
 import base64
+from functools import cache
 from html.parser import HTMLParser
 from ipaddress import ip_address
+from pathlib import Path
 import re
+import ssl
 from urllib.parse import urljoin
 
 import aiohttp
@@ -62,6 +65,17 @@ def _metadata(data: bytes, charset: str | None) -> tuple[str, str, str]:
     return " ".join(title.split())[:160], " ".join(description.split())[:320], image
 
 
+@cache
+def _beeline_tls() -> ssl.SSLContext:
+    # dl.beeline.ru sends the R3 intermediate instead of R46. Require a full
+    # chain to a system root, using the missing intermediate from
+    # https://secure.globalsign.com/cacert/gsgccr46dvtlsca2025.crt
+    context = ssl.create_default_context()
+    context.verify_flags &= ~ssl.VERIFY_X509_PARTIAL_CHAIN
+    context.load_verify_locations(cafile=Path(__file__).with_name("globalsign-r46-dv-2025.pem"))
+    return context
+
+
 async def _download(session, address: str, *, image=False):
     limit = 512 * 1024 if image else 192 * 1024
     for _ in range(4):
@@ -73,7 +87,10 @@ async def _download(session, address: str, *, image=False):
                 or not re.fullmatch(r"(?:[a-z0-9-]{1,63}\.)+[a-z][a-z0-9-]{1,62}", url.raw_host or "")
                 or url.raw_host.endswith((".local", ".internal", ".localhost", ".home.arpa"))):
             raise ValueError("Invalid public web URL")
-        async with session.get(url, allow_redirects=False) as response:
+        tls = True
+        if url.scheme == "https" and url.raw_host == "dl.beeline.ru":
+            tls = await asyncio.to_thread(_beeline_tls)
+        async with session.get(url, allow_redirects=False, ssl=tls) as response:
             if response.status in (301, 302, 303, 307, 308) and response.headers.get("Location"):
                 address = urljoin(str(url), response.headers["Location"])
                 continue

@@ -2134,7 +2134,6 @@ class SmsGammuPanel extends HTMLElement {
     const root = this.shadowRoot.getElementById("root");
     const opening = !root.classList.contains("chat-open");
     this._messageTools();
-    this._linkPreviews = new Map();
     this._activeNumber = number;
     this._messages = [];
     this._firstRender = true;
@@ -2745,14 +2744,21 @@ class SmsGammuPanel extends HTMLElement {
       for (const href of links) {
         const url = new URL(href);
         if (url.port || !url.hostname.includes(".") || href.length > 2048) continue;
+        const cached = this._linkPreviews.get(href);
+        if (cached) {
+          this._linkPreviews.delete(href);
+          if (cached.preview || cached.retryAt > Date.now()) {
+            this._linkPreviews.set(href, cached);
+            if (!cached.preview) continue;
+          }
+        }
         const preview = document.createElement("button");
         preview.className = "link-preview";
         preview.dataset.href = href;
         preview.textContent = this._t("previewLink") + " · " + url.hostname;
         preview.title = this._t("previewHint");
         text.parentNode.insertBefore(preview, text.parentNode.querySelector(".msg-meta"));
-        const cached = this._linkPreviews.get(href);
-        if (cached) this._renderLinkCard(preview, cached);
+        if (cached?.preview) this._renderLinkCard(preview, cached.preview);
         else if (this._previewMode === "auto") this._previewObserver.observe(preview);
       }
     }
@@ -2771,7 +2777,10 @@ class SmsGammuPanel extends HTMLElement {
       const img = document.createElement("img");
       img.alt = "";
       img.loading = "lazy";
-      img.onerror = () => img.remove();
+      img.onerror = () => {
+        if (preview.title || preview.description) img.remove();
+        else link.remove();
+      };
       img.src = preview.image;
       link.append(img);
     }
@@ -2797,19 +2806,18 @@ class SmsGammuPanel extends HTMLElement {
       item.textContent = this._t("previewLoading");
     }
     try {
-      const preview = await this._api("link_preview", "POST", {url, automatic});
+      const preview = await this._api("link_preview", "POST", {url, automatic}).catch(() => null);
       if (cache !== this._linkPreviews) return;
-      if (cache.size >= 8) cache.delete(cache.keys().next().value);
-      cache.set(url, preview);
+      // Keep recently viewed links in panel memory only, including temporary misses.
+      if (cache.size >= 32) cache.delete(cache.keys().next().value);
+      const available = preview?.title || preview?.description || preview?.image;
+      cache.set(url, available ? {preview} : {retryAt: Date.now() + 10 * 60_000});
       const atBottom = area.scrollHeight - area.clientHeight - area.scrollTop < 24;
-      for (const item of buttons()) this._renderLinkCard(item, preview);
-      if (atBottom) area.scrollTop = area.scrollHeight;
-    } catch {
-      if (cache !== this._linkPreviews) return;
       for (const item of buttons()) {
-        item.disabled = false;
-        item.textContent = this._t("previewRetry") + " · " + new URL(url).hostname;
+        if (available) this._renderLinkCard(item, preview);
+        else item.remove();
       }
+      if (atBottom) area.scrollTop = area.scrollHeight;
     } finally {
       this._previewPending.delete(url);
       this._drainPreviews();
@@ -4058,6 +4066,7 @@ class SmsGammuPanel extends HTMLElement {
       if (!confirm(this._t("clear_storage_confirm"))) return;
       try {
         await this._api("clear_storage", "POST");
+        this._linkPreviews = null;
         this._contacts = [];
         this._messages = [];
         this._activeNumber = null;
@@ -6130,7 +6139,6 @@ class SmsGammuPanel extends HTMLElement {
 
     this.shadowRoot.getElementById("find-chat").hidden = !this._activeNumber;
     if (!this._activeNumber) {
-      this._linkPreviews = null;
       this._previewObserver?.disconnect();
       this._visiblePreviews.clear();
       this._messages = [];

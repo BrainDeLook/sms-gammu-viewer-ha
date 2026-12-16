@@ -1,5 +1,6 @@
 """Preview requests with a simulated site. No external traffic."""
 import importlib.util
+import ssl
 from pathlib import Path
 import unittest
 from unittest.mock import patch, AsyncMock
@@ -47,7 +48,19 @@ class PreviewTests(unittest.IsolatedAsyncioTestCase):
                                       image="data:image/png;base64,cG5n"))
         self.assertEqual([str(call.args[0]) for call in get.call_args_list],
                          ["https://example.org/link", "https://example.org/page", "https://example.org/cover.png"])
-        self.assertTrue(all(call.kwargs == {"allow_redirects": False} for call in get.call_args_list))
+        self.assertTrue(all(call.kwargs == {"allow_redirects": False, "ssl": True} for call in get.call_args_list))
+
+    async def test_beeline_intermediate_only_on_matching_hop(self):
+        with patch.object(aiohttp.ClientSession, "get", side_effect=[
+            Response(redirect="https://example.org/page"), Response(b"<title>Page</title>")
+        ]) as get:
+            result = await preview.fetch_preview("https://dl.beeline.ru/short")
+        self.assertEqual(result["title"], "Page")
+        context = get.call_args_list[0].kwargs["ssl"]
+        self.assertTrue(context.check_hostname)
+        self.assertEqual(context.verify_mode, ssl.CERT_REQUIRED)
+        self.assertFalse(context.verify_flags & ssl.VERIFY_X509_PARTIAL_CHAIN)
+        self.assertIs(get.call_args_list[1].kwargs["ssl"], True)
 
     async def test_invalid_destinations(self):
         with patch.object(aiohttp.ClientSession, "get", return_value=Response(redirect="http://127.0.0.1/")) as get:

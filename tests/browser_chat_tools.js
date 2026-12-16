@@ -18,6 +18,7 @@ const assert = require("node:assert/strict");
         text, id:i+1, date:chat.last_date, is_read:1, direction:"in", number:chat.number
       }));
       let jobs = [], folders = [], previews = 0, mode = "manual";
+      let misses = 0;
       await page.route("**/*", async route => {
         const url = new URL(route.request().url()), path = url.pathname.slice(1);
         if (url.hostname !== "panel.test") return route.abort();
@@ -39,6 +40,10 @@ const assert = require("node:assert/strict");
         if (cmd === "cancel_scheduled") jobs = jobs.filter(j => j.id !== body.id);
         if (cmd === "delete_selected") messages = messages.filter(m => !body.ids.includes(m.id));
         if (cmd === "link_preview") {
+          if (body.url === "https://example.org/missing") {
+            misses++;
+            return route.fulfill({status:422, json:{error:"unavailable"}});
+          }
           previews++;
           assert.equal(body.automatic, mode === "auto");
           if (body.url !== "https://example.org/page") errors.push("wrong link");
@@ -97,6 +102,13 @@ const assert = require("node:assert/strict");
       assert.equal(await page.locator("a.link-preview b").count(), 0);
       await el("a.link-preview img").waitFor({state:"attached"});
       assert.equal(previews, 1);
+      const reopen = async () => {
+        if (mobile) await tap("#back-btn");
+        await tap(".contact-item");
+        await el("a.link-preview strong").waitFor();
+      };
+      await reopen();
+      assert.equal(previews, 1);
       const refreshStatus = () => page.evaluate(() => document.querySelector("sms-gammu-panel")._loadStatus());
       mode = "off";
       await refreshStatus();
@@ -107,6 +119,17 @@ const assert = require("node:assert/strict");
       await refreshStatus();
       await el("a.link-preview strong").waitFor();
       assert.equal(previews,2);
+      messages[2].text += " example.org/missing";
+      const missed = page.waitForResponse(r => r.status() === 422);
+      await reopen();
+      await missed;
+      await el("button.link-preview").waitFor({state:"detached"});
+      await reopen();
+      await el('a.msg-link[href="https://example.org/missing"]').waitFor();
+      assert.equal(await page.locator(".link-preview").count(), 1);
+      assert.equal(misses, 1);
+      assert.equal(previews, 2);
+      messages[2].text = messages[2].text.replace(" example.org/missing", "");
       mode = "manual";
       await refreshStatus();
       await el("button.link-preview").waitFor();
