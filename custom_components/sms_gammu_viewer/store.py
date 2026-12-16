@@ -5,6 +5,8 @@ import json
 import logging
 import re
 import sqlite3
+import os
+import tempfile
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -36,6 +38,7 @@ class SmsStore:
                 )
             """)
             conn.execute("CREATE INDEX IF NOT EXISTS idx_number ON messages(number)")
+            conn.execute("CREATE INDEX IF NOT EXISTS history_order ON messages(number,date,id)")
             conn.execute("CREATE INDEX IF NOT EXISTS idx_date   ON messages(date)")
             try:
                 conn.execute(
@@ -185,7 +188,7 @@ class SmsStore:
         НЕ закрывает соединение — без явного close файловые дескрипторы
         копились бы до срабатывания GC.
         """
-        conn = sqlite3.connect(self._path)
+        conn = sqlite3.connect(self._path, uri=True)
         conn.row_factory = sqlite3.Row
         try:
             with conn:
@@ -348,6 +351,11 @@ class SmsStore:
                 (extra_text, msg_id),
             )
 
+    def latest_message(self) -> dict:
+        with self._conn() as conn:
+            row = conn.execute("SELECT number,text FROM messages ORDER BY date DESC,id DESC LIMIT 1").fetchone()
+            return dict(row) if row else {}
+
     def get_all(self) -> list[dict[str, Any]]:
         with self._conn() as conn:
             rows = conn.execute(
@@ -363,7 +371,7 @@ class SmsStore:
             ).fetchall()
         return [dict(r) for r in rows]
 
-    def get_contacts(self) -> list[dict[str, Any]]:
+    def get_contacts(self, limit: int = -1) -> list[dict[str, Any]]:
         """Список уникальных номеров с последним SMS, непрочитанными, mute-статусом и именем из книги.
         
         unread считает только входящие непрочитанные (direction='in').
@@ -401,8 +409,8 @@ class SmsStore:
                 FROM messages m
                 LEFT JOIN phonebook pb ON pb.number = m.number
                 GROUP BY m.number
-                ORDER BY is_pinned DESC, last_activity DESC
-            """).fetchall()
+                ORDER BY is_pinned DESC, last_activity DESC LIMIT ?
+            """, (limit,)).fetchall()
         result = [dict(r) for r in rows]
         for r in result:
             r["is_archived"] = bool(r["is_archived"])
@@ -460,6 +468,59 @@ class SmsStore:
         with self._conn() as conn:
             row = conn.execute("SELECT 1 FROM starred_messages WHERE msg_id=?", (msg_id,)).fetchone()
             return row is not None
+
+    def history_index(self, number: str, preview: bool = False) -> list[dict]:
+        """Keep older bodies on disk. A small index supports navigation and selection."""
+        with self._conn() as conn:
+            conn.execute("BEGIN")
+            limit = 12 if preview else 96
+            recent = [dict(row) for row in conn.execute("""
+                SELECT id, text, date, is_read, direction,
+                    EXISTS(SELECT 1 FROM starred_messages WHERE msg_id=m.id) AS is_starred,
+                    EXISTS(SELECT 1 FROM pinned_messages WHERE msg_id=m.id) AS is_message_pinned
+                FROM messages m WHERE number=? ORDER BY date DESC,id DESC LIMIT ?
+            """, (number, limit))]
+            recent.reverse()
+            if preview or len(recent) < limit:
+                return recent
+            older = []
+            for row in conn.execute("""
+                SELECT m.id, m.is_read, s.msg_id IS NOT NULL, p.msg_id IS NOT NULL,
+                    CASE WHEN s.msg_id IS NOT NULL OR p.msg_id IS NOT NULL THEN m.text END,
+                    m.date, m.direction
+                FROM messages m LEFT JOIN starred_messages s ON s.msg_id=m.id
+                LEFT JOIN pinned_messages p ON p.msg_id=m.id
+                WHERE m.number=? AND (m.date,m.id)<(?,?) ORDER BY m.date,m.id
+            """, (number, recent[0]["date"], recent[0]["id"])):
+                item = {"id": row[0], "is_read": row[1]}
+                if row[2] or row[3]:
+                    item.update(is_starred=row[2], is_message_pinned=row[3],
+                                text=row[4], date=row[5], direction=row[6])
+                older.append(item)
+            older.extend(recent)
+            return older
+
+    def history_page(self, number: str, ids: list[int]) -> list[dict]:
+        with self._conn() as conn:
+            return [dict(row) for row in conn.execute("""
+                SELECT id,text,date,direction,is_read,
+                    EXISTS(SELECT 1 FROM starred_messages WHERE msg_id=m.id) AS is_starred,
+                    EXISTS(SELECT 1 FROM pinned_messages WHERE msg_id=m.id) AS is_message_pinned
+                FROM messages m WHERE number=? AND id IN (SELECT value FROM json_each(?))
+                ORDER BY date,id
+            """, (number, json.dumps(ids)))]
+
+    def history_search(self, number: str, query: str) -> list[int]:
+        term = query.casefold()
+        with self._conn() as conn:
+            return [row[0] for row in conn.execute(
+                "SELECT id,text FROM messages WHERE number=? ORDER BY date,id", (number,)
+            ) if term in row[1].casefold()]
+
+    def read_through(self, number: str, last_id: int) -> None:
+        with self._conn() as conn:
+            conn.execute("UPDATE messages SET is_read=1 WHERE number=? AND id<=? AND is_read=0",
+                         (number, last_id))
 
     def get_messages_with_starred(self, number: str):
         with self._conn() as conn:
@@ -842,3 +903,57 @@ class SmsStore:
             return [r[0] for r in conn.execute(
                 "DELETE FROM muted_numbers WHERE muted_until<=? RETURNING number", (now,)
             )]
+
+    @property
+    def recovery_path(self) -> Path:
+        return Path(self._path + ".before-restore")
+
+    def snapshot(self, destination: Path) -> None:
+        """Create a consistent standalone database, including committed WAL pages."""
+        with self._conn() as conn:
+            conn.execute("VACUUM INTO ?", (str(destination),))
+
+    def restore_snapshot(self, source: Path) -> None:
+        """Copy known data only. Never install SQL objects from an uploaded database."""
+        tables = ("messages", "phonebook", "settings", "call_history", "muted_numbers",
+                  "pinned_numbers", "archived_numbers", "starred_messages", "pinned_messages",
+                  "brand_logo_overrides", "raw_sms_quarantine", "scheduled_sms")
+        with self._conn() as conn:
+            conn.execute("PRAGMA trusted_schema=OFF")
+            conn.execute("ATTACH DATABASE ? AS saved", (source.resolve().as_uri() + "?mode=ro&immutable=1",))
+            if conn.execute("PRAGMA saved.quick_check(1)").fetchone()[0] != "ok":
+                raise ValueError("Invalid snapshot")
+            names = {r[1] for r in conn.execute("PRAGMA saved.table_list") if r[2] == "table"}
+            if names - {"sqlite_schema", "sqlite_sequence", "sqlite_stat1", "sqlite_stat4"} != set(tables):
+                raise ValueError("Incompatible snapshot")
+            columns = {}
+            for table in tables:
+                schema = {r[1]: r[2] for r in conn.execute(f"PRAGMA main.table_info({table})")}
+                if schema != {r[1]: r[2] for r in conn.execute(f"PRAGMA saved.table_info({table})")}:
+                    raise ValueError("Incompatible schema")
+                columns[table] = ",".join(f'"{name}"' for name in schema)
+            conn.execute("BEGIN IMMEDIATE")
+            if conn.execute("SELECT 1 FROM scheduled_sms WHERE state='sending'").fetchone():
+                raise ValueError("SMS in progress")
+            with tempfile.TemporaryDirectory(dir=self.recovery_path.parent) as tmp:
+                previous = Path(tmp) / "previous.db"
+                self.snapshot(previous)
+                for table in tables:
+                    conn.execute(f"DELETE FROM main.{table}")
+                for table, fields in columns.items():
+                    conn.execute(f"INSERT INTO main.{table} ({fields}) SELECT {fields} FROM saved.{table}")
+                # Restoring a historical queue must never send a second SMS.
+                conn.execute("UPDATE scheduled_sms SET state='restored' WHERE state IN ('pending','sending')")
+                os.replace(previous, self.recovery_path)
+
+    def chat_summary(self, limit: int) -> tuple[int, list[dict]]:
+        return self.unread_count(), self.get_contacts(limit)
+
+    def diagnostics(self) -> dict:
+        with self._conn() as conn:
+            counts = {table: conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+                      for table in ("messages", "phonebook", "archived_numbers", "scheduled_sms",
+                                    "raw_sms_quarantine", "pinned_messages")}
+            return {"counts": counts, "journal_mode": conn.execute("PRAGMA journal_mode").fetchone()[0],
+                    "size_bytes": conn.execute("PRAGMA page_count").fetchone()[0]
+                    * conn.execute("PRAGMA page_size").fetchone()[0]}

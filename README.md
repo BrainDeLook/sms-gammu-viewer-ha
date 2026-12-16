@@ -162,6 +162,19 @@ Choose **Load preview** below a link to request the page and its cover image thr
 
 ---
 
+## History, backups and diagnostics
+
+Long chats render up to 96 SMS at a time. Older text loads on scroll. Search and Select all cover the whole conversation. Chat previews show the latest 12 messages.
+
+Administrators can open **SMS → modem icon → Storage** to download and restore the SQLite database. The unencrypted file contains SMS, contacts, folders, call history and the outgoing queue. Gateway connection settings stay in Home Assistant.
+
+1. Download the current database and keep it private.
+2. Select **Restore from file**, choose a trusted backup from this version up to 512 MB and confirm the replacement.
+3. Check your chats and contacts. One pre-restore copy is available for download until the next restore.
+4. Restored scheduled messages are disabled. Schedule them again if needed.
+
+To download diagnostics, open **Settings → Devices & services → SMS Gammu Viewer** and use the integration entry’s three-dot menu. The report contains task status, counters and database size. It excludes message content, phone numbers, SIM and modem identifiers, passwords and gateway addresses.
+
 ## Modem Status & Auto-Recovery
 
 Click the 📱 button in the SMS panel header to open the modem status page:

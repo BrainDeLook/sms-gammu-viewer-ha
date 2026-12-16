@@ -1,4 +1,12 @@
 export default {
+  dbBackup: "Download database",
+  dbPrevious: "Download pre-restore database",
+  dbRestore: "Restore from file",
+  dbPrivacy: "The file contains unencrypted messages and contacts. Keep it private. Restore only trusted backups from this version up to 512 MB.",
+  dbConfirm: "Replace chats, contacts, folders, call history and queue with this backup? The current database will replace the previous recovery copy. Restored SMS will not be sent automatically.",
+  dbDone: "Database restored",
+  dbFailed: "Restore failed. Check the file and modem activity",
+  queue_restored: "Restored from backup. Sending disabled.",
   previewLink: "Load preview",
   previewHint: "Home Assistant will request the page from the site",
   previewLoading: "Loading preview…",

@@ -23,7 +23,14 @@ const assert = require("node:assert/strict");
         if (url.hostname !== "panel.test") return route.abort();
         if (!path) return route.fulfill({contentType:"text/html", body:'<meta name="viewport" content="width=device-width, initial-scale=1"><body style="margin:0"></body>'});
         if (!path.startsWith("api/")) return route.fulfill({contentType:"text/javascript", body: fs.readFileSync("custom_components/sms_gammu_viewer/frontend/"+path)});
-        const cmd = path.split("/")[2], body = route.request().postDataJSON();
+        const cmd = path.split("/")[2];
+        if (cmd === "backup") return route.fulfill({contentType:"application/octet-stream",body:"test snapshot"});
+        if (cmd === "restore") {
+          if (route.request().headers()["x-sms-restore"] !== "replace" || route.request().postData() !== "test snapshot")
+            errors.push("invalid upload");
+          return route.fulfill({json:{ok:true}});
+        }
+        const body = route.request().postDataJSON();
         if (cmd === "send") errors.push("unexpected immediate send");
         if (cmd === "save_chat_folders") folders = body.folders;
         if (cmd === "archive") chat.is_archived = body.enabled;
@@ -34,6 +41,18 @@ const assert = require("node:assert/strict");
         if (cmd === "link_preview") {
           previews++;
           if (body.url !== "https://example.org/page") errors.push("wrong link");
+        }
+        if (cmd === "history_page") {
+          if (body.ids.length > 96) errors.push("oversized page");
+          const ids = new Set(body.ids);
+          return route.fulfill({json:messages.filter(m => ids.has(m.id))});
+        }
+        if (cmd === "history_search") {
+          return route.fulfill({json:messages.filter(m => m.text.includes(body.query)).map(m => m.id)});
+        }
+        if (cmd === "messages" && url.searchParams.get("view") === "index") {
+          return route.fulfill({json:messages.map((m,i) =>
+            i >= messages.length - 96 || m.is_message_pinned ? m : {id:m.id,is_read:1})});
         }
         const values = {
           link_preview: {host:"example.org", title:"<b>Title</b>", description:"Description",
@@ -49,7 +68,7 @@ const assert = require("node:assert/strict");
         await import("/panel.js");
         const panel = document.createElement("sms-gammu-panel");
         const connection = Object.assign(new EventTarget(), {connected:true,async subscribeEvents(){return () => {}}});
-        panel.hass = {connection,language:"ru",auth:{data:{access_token:"test"}}};
+        panel.hass = {connection,user:{is_admin:true},language:"ru",auth:{data:{access_token:"test"}}};
         panel._copyToClipboard = async value => { window.copied = value; return true; };
         document.body.appendChild(panel);
       });
@@ -133,6 +152,40 @@ const assert = require("node:assert/strict");
       await tap(".sms-tools form button");
       await el("[data-job]").waitFor();
       assert.equal(jobs[0].number,"+1234567890");
+      await tap(".sms-tools header button");
+      messages = Array.from({length:10000}, (_,i) => ({
+        id:i+1, date:chat.last_date, is_read:1, direction:"in", number:chat.number,
+        is_message_pinned:i===123, text:i===3999 ? "needle" : "Message "+i+" extra".repeat(i%35)
+      }));
+      chat.total = messages.length;
+      await page.evaluate(() => document.querySelector("sms-gammu-panel")._selectContact("1234"));
+      await el('[data-id="10000"]').waitFor();
+      assert.equal(await page.locator("#messages-area .msg-bubble").count(),96);
+      await el("#messages-area").evaluate(area => area.scrollTop = 0);
+      await el('[data-id="1"]').waitFor();
+      await tap("#find-chat");
+      await el("#message-tools input").fill("needle");
+      await el('.sms-marked[data-id="4000"]').waitFor();
+      await tap('[data-tool="close"]');
+      await tap("#pinned-jump");
+      await el('[data-id="124"]').waitFor();
+      await tap("#scroll-bottom-btn");
+      await el('[data-id="10000"]').waitFor();
+      await page.waitForTimeout(300);
+      assert.equal(await page.locator("#messages-area .msg-bubble").count(),96);
+      assert.equal(await page.evaluate(() => document.querySelector("sms-gammu-panel")._messageView.page.size),96);
+      await context('[data-id="10000"]');
+      await tap('[data-action=select]');
+      await tap("#message-tools .tool-all");
+      assert.equal(await el("#message-tools output").textContent(),"10000");
+      await tap('[data-tool="close"]');
+      if (mobile) await tap("#back-btn");
+      await tap("#modem-btn");
+      const [download] = await Promise.all([page.waitForEvent("download"),tap('[data-backup="backup"]')]);
+      assert.match(download.suggestedFilename(), /sms-gammu-backup-.*\.db$/);
+      const restored = page.waitForResponse(r => r.url().endsWith("/restore"));
+      await el("#db-file").setInputFiles(await download.path());
+      assert.equal((await restored).status(),200);
       assert.deepEqual(errors, []);
       console.log(mobile ? "Mobile touch OK" : "Desktop mouse OK");
       await page.close();

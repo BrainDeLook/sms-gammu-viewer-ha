@@ -63,6 +63,12 @@ class _BaseSmsSensor(SensorEntity):
         return self.hass.data.get(DOMAIN, {}).get(self._entry.entry_id)
 
 
+class _LatestSmsSensor(_BaseSmsSensor):
+    async def _reload_latest(self) -> None:
+        await self._load_initial()
+        self.async_write_ha_state()
+
+
 class SmsUnreadSensor(_BaseSmsSensor):
     _attr_icon = "mdi:message-badge"
     _attr_name = "Unread SMS"
@@ -102,7 +108,7 @@ class SmsUnreadSensor(_BaseSmsSensor):
             _LOGGER.debug("Unread update error: %s", e)
 
 
-class SmsLastNumberSensor(_BaseSmsSensor):
+class SmsLastNumberSensor(_LatestSmsSensor):
     """Номер/отправитель последнего полученного SMS."""
 
     _attr_icon = "mdi:phone-incoming"
@@ -133,21 +139,23 @@ class SmsLastNumberSensor(_BaseSmsSensor):
         if not coord:
             return
         try:
-            rows = await self.hass.async_add_executor_job(coord.store.get_all)
-            if rows:
-                self._value = rows[0].get("number")
+            latest = await self.hass.async_add_executor_job(coord.store.latest_message)
+            self._value = latest.get("number")
         except Exception as e:
             _LOGGER.debug("Last number initial load error: %s", e)
 
     @callback
     def _on_event(self, event_type: str, data: dict) -> None:
+        if event_type == "database_restored":
+            self.hass.async_create_task(self._reload_latest())
+            return
         if event_type != "new_message":
             return
         self._value = data.get("number")
         self.async_write_ha_state()
 
 
-class SmsLastTextSensor(_BaseSmsSensor):
+class SmsLastTextSensor(_LatestSmsSensor):
     """Текст последнего полученного SMS (обрезан до 255 символов — лимит state HA)."""
 
     _attr_icon = "mdi:message-text-clock"
@@ -184,14 +192,16 @@ class SmsLastTextSensor(_BaseSmsSensor):
         if not coord:
             return
         try:
-            rows = await self.hass.async_add_executor_job(coord.store.get_all)
-            if rows:
-                self._set_text(rows[0].get("text", ""), rows[0].get("number"))
+            latest = await self.hass.async_add_executor_job(coord.store.latest_message)
+            self._set_text(latest.get("text", ""), latest.get("number"))
         except Exception as e:
             _LOGGER.debug("Last text initial load error: %s", e)
 
     @callback
     def _on_event(self, event_type: str, data: dict) -> None:
+        if event_type == "database_restored":
+            self.hass.async_create_task(self._reload_latest())
+            return
         if event_type != "new_message":
             return
         self._set_text(data.get("text", ""), data.get("number"))
@@ -296,7 +306,7 @@ class SmsChatsSensor(_BaseSmsSensor):
 
     @callback
     def _on_event(self, event_type: str, data: dict) -> None:
-        if event_type == "call_ended":
+        if event_type in {"call_ended", "queue_changed"}:
             return  # звонки на список чатов не влияют
         self.hass.async_create_task(self._refresh_and_write())
 
@@ -329,11 +339,10 @@ class SmsChatsSensor(_BaseSmsSensor):
         if not coord:
             return
         try:
-            contacts = await self.hass.async_add_executor_job(coord.store.get_contacts)
+            self._unread_total, contacts = await self.hass.async_add_executor_job(coord.store.chat_summary, CHATS_LIMIT)
         except Exception as e:
             _LOGGER.debug("Chats refresh error: %s", e)
             return
-        self._unread_total = sum(c.get("unread") or 0 for c in contacts)
         self._chats = [
             {
                 "number": c.get("number"),
@@ -347,7 +356,7 @@ class SmsChatsSensor(_BaseSmsSensor):
                 "is_muted": c.get("is_muted", False),
                 "is_pinned": c.get("is_pinned", False),
             }
-            for c in contacts[:CHATS_LIMIT]
+            for c in contacts
         ]
         self._pull_modem_info()
 

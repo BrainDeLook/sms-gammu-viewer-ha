@@ -7,6 +7,8 @@ import hashlib
 import json
 import logging
 import re
+import sqlite3
+import tempfile
 import time
 from functools import partial
 from urllib.parse import urlparse, quote
@@ -23,7 +25,7 @@ from homeassistant.components.frontend import (
     async_remove_panel,
     remove_extra_js_url,
 )
-from homeassistant.components.http import HomeAssistantView, StaticPathConfig
+from homeassistant.components.http import KEY_HASS_USER, HomeAssistantView, StaticPathConfig
 from homeassistant.components.http.auth import async_sign_path
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -1644,6 +1646,7 @@ class SmsApiView(HomeAssistantView):
     def __init__(self, hass: HomeAssistant) -> None:
         self.hass = hass
         self._preview_slots = asyncio.Semaphore(3)
+        self._backup_lock = asyncio.Lock()
 
     def _coord(self) -> SmsCoordinator | None:
         entries = self.hass.data.get(DOMAIN, {})
@@ -1657,11 +1660,73 @@ class SmsApiView(HomeAssistantView):
         except ValueError:
             return None
 
+    async def _database_transfer(self, request: web.Request, coord: SmsCoordinator,
+                                 action: str) -> web.StreamResponse:
+        if not request[KEY_HASS_USER].is_admin:
+            return self._error("Administrator required", 403)
+        if self._backup_lock.locked():
+            return self._error("Another transfer is running", 409)
+        run = self.hass.async_add_executor_job
+        store = coord.store
+        async with self._backup_lock:
+            folder = await run(tempfile.TemporaryDirectory)
+            path = Path(folder.name) / "sms.db"
+            try:
+                if action == "restore":
+                    if request.headers.get("X-SMS-Restore") != "replace":
+                        return self._error("Confirmation required", 400)
+                    stream = await run(path.open, "wb")
+                    size = 0
+                    try:
+                        async for chunk in request.content.iter_chunked(262144):
+                            size += len(chunk)
+                            if size > 512 * 1024 * 1024:
+                                return self._error("Database too large", 413)
+                            await run(stream.write, chunk)
+                    finally:
+                        await run(stream.close)
+                    if coord.collecting or coord.send_in_progress or coord.call_in_progress:
+                        return self._error("Modem busy", 409)
+                    try:
+                        await run(store.restore_snapshot, path)
+                    except (ValueError, sqlite3.DatabaseError, OverflowError):
+                        return self._error("Invalid or incompatible backup", 400)
+                    coord._queue_changed.set()
+                    coord._events.clear()
+                    coord.push_event("database_restored", {})
+                    return self._json({"ok": True})
+                if action == "backup_previous":
+                    path = store.recovery_path
+                    if not await run(path.is_file):
+                        return self._error("No previous database", 404)
+                else:
+                    await run(store.snapshot, path)
+                response = web.StreamResponse(headers={
+                    "Content-Type": "application/octet-stream",
+                    "Content-Disposition": 'attachment; filename="sms-gammu-viewer.db"',
+                    "Cache-Control": "no-store",
+                })
+                response.content_length = (await run(path.stat)).st_size
+                stream = await run(path.open, "rb")
+                try:
+                    await response.prepare(request)
+                    while chunk := await run(stream.read, 262144):
+                        await response.write(chunk)
+                    await response.write_eof()
+                finally:
+                    await run(stream.close)
+                return response
+            finally:
+                await run(folder.cleanup)
+
     async def get(self, request: web.Request, action: str) -> web.Response:
         coord = self._coord()
         if not coord:
             return self._error("Not configured", 503)
         store = coord.store
+
+        if action in ("backup", "backup_previous"):
+            return await self._database_transfer(request, coord, action)
 
         if action == "scheduled":
             return self._json(await self.hass.async_add_executor_job(store.scheduled))
@@ -1718,6 +1783,11 @@ class SmsApiView(HomeAssistantView):
         if action.startswith("messages/"):
             from urllib.parse import unquote as _uq
             number = _uq(action[len("messages/"):])
+            view = request.query.get("view")
+            if view in ("index", "preview"):
+                return self._json(await self.hass.async_add_executor_job(
+                    store.history_index, number, view == "preview"
+                ))
             data = await self.hass.async_add_executor_job(store.get_messages_with_starred, number)
             return self._json(data)
 
@@ -1735,6 +1805,7 @@ class SmsApiView(HomeAssistantView):
             return self._json({
                 "db_size": db_size,
                 "msg_count": msg_count,
+                "has_previous": await self.hass.async_add_executor_job(store.recovery_path.is_file),
             })
 
         if action == "status":
@@ -1942,6 +2013,36 @@ class SmsApiView(HomeAssistantView):
         if not coord:
             return self._error("Not configured", 503)
         store = coord.store
+
+        if action == "restore":
+            return await self._database_transfer(request, coord, action)
+
+        if action in {"history_page", "history_search", "read_through"}:
+            try:
+                payload = await request.json()
+            except ValueError:
+                return self._error("Invalid JSON", 400)
+            number = payload.get("number") if isinstance(payload, dict) else None
+            if not isinstance(number, str) or not number or len(number) > 128:
+                return self._error("Invalid sender", 400)
+            run = self.hass.async_add_executor_job
+            if action == "history_search":
+                query = payload.get("query")
+                if not isinstance(query, str) or not 1 <= len(query) <= 512:
+                    return self._error("Invalid query", 400)
+                return self._json(await run(store.history_search, number, query))
+            if action == "read_through":
+                last = payload.get("last")
+                if type(last) is not int or not 0 < last < 2**63:
+                    return self._error("Invalid last id", 400)
+                await run(store.read_through, number, last)
+                coord.push_event("contact_read", {"number": number})
+                return self._json({"ok": True})
+            ids = payload.get("ids")
+            if (not isinstance(ids, list) or not 1 <= len(ids) <= 96
+                    or any(type(i) is not int or not 0 < i < 2**63 for i in ids)):
+                return self._error("Invalid page", 400)
+            return self._json(await run(store.history_page, number, ids))
 
         if action == "link_preview":
             from .link_preview import fetch_preview
