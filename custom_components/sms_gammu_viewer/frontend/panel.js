@@ -67,6 +67,12 @@ const CSS = `
     --danger:   var(--error-color, #e53935);
     --border:   var(--line);
     --spring:   cubic-bezier(.22, 1.25, .36, 1);
+    --popup-top: calc(8px + max(var(--safe-area-inset-top, 0px), env(safe-area-inset-top, 0px)));
+    --popup-bottom: calc(8px + max(var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px)));
+    --popup-left: calc(8px + max(var(--safe-area-inset-left, 0px), env(safe-area-inset-left, 0px)));
+    --popup-right: calc(8px + max(var(--safe-area-inset-right, 0px), env(safe-area-inset-right, 0px)));
+    --popup-height: calc(100dvh - var(--popup-top) - var(--popup-bottom));
+    --popup-width: calc(100vw - var(--popup-left) - var(--popup-right));
     background: var(--card);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -184,11 +190,44 @@ const CSS = `
     flex: 1;
     min-height: 0;
     overflow: hidden;
+    --pull-return: .28s cubic-bezier(.22,.85,.25,1.03);
   }
   .folder-viewport {
     position: relative;
     flex: 1;
     overflow: hidden;
+  }
+  .pull-refresh {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    margin: -13px 0 0 -13px;
+    color: var(--sub);
+    pointer-events: none;
+    opacity: 0;
+    transform: translate3d(0,0,0) scale(.6);
+    transition: opacity .14s ease-out, transform var(--pull-return), color .12s;
+  }
+  .contact-scroll-chrome { transition: translate var(--pull-return); }
+  #contact-items > .contact-rows { transition: transform var(--pull-return); }
+  .pull-tracking .pull-refresh { transition: color .12s; }
+  .pull-tracking .contact-scroll-chrome, .pull-tracking #contact-items > .contact-rows { transition: none; }
+  .pull-refresh svg { display: block; }
+  .pull-refresh:is(.ready, .loading) { color: var(--accent); }
+  .pull-tick {
+    opacity: clamp(.15, calc(10 * var(--pull-progress, 0) - var(--tick)), 1);
+  }
+  .pull-refresh.loading .pull-tick {
+    opacity: calc(.15 + .094 * var(--tick));
+    transition: opacity .12s;
+  }
+  .pull-arrow { transform-origin: center; transition: transform .18s ease, opacity .1s; }
+  .pull-refresh.ready .pull-arrow { transform: rotate(180deg); }
+  .pull-refresh.loading .pull-arrow { opacity: 0; }
+  .pull-refresh.loading svg { animation: spin .75s linear infinite; }
+  @media (prefers-reduced-motion: reduce) {
+    .pull-refresh, .pull-arrow, .contact-scroll-chrome, #contact-items > .contact-rows { transition: none; }
+    .pull-refresh.loading svg { animation: none; }
   }
   .contact-items {
     position: absolute;
@@ -196,7 +235,6 @@ const CSS = `
     overflow-x: hidden;
     overflow-anchor: none;
     overflow-y: auto;
-    /* Only the search header should move past the top edge. */
     overscroll-behavior-y: none;
     touch-action: pan-y;
     -webkit-overflow-scrolling: touch;
@@ -452,7 +490,7 @@ const CSS = `
   .chat-folder-preview-overlay {
     position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column;
     justify-content: center; align-items: center; gap: 10px;
-    padding: 18px 12px calc(12px + var(--safe-area-inset-bottom, 0px));
+    padding: var(--popup-top) var(--popup-right) var(--popup-bottom) var(--popup-left);
     box-sizing: border-box; background: rgba(0,0,0,.42); backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px); animation: ctx-in .16s ease;
     user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
@@ -473,7 +511,8 @@ const CSS = `
   .chat-folder-preview-message { align-self: flex-start; max-width: 88%; padding: 8px 11px; border-radius: 5px 13px 13px 13px; background: color-mix(in srgb, var(--bg) 78%, var(--card)); color: var(--text); font-size: 13px; line-height: 1.35; white-space: pre-wrap; word-break: break-word; }
   .chat-folder-preview-message.unread-preview { box-shadow: inset 2px 0 var(--accent); }
   .chat-folder-preview-message.outgoing { align-self: flex-end; border-radius: 13px 5px 13px 13px; background: color-mix(in srgb, var(--accent) 18%, var(--card)); }
-  .chat-folder-menu-sheet { position: static; width: min(520px, 100%); max-width: none; max-height: min(48vh, 440px); margin: 0 auto; box-sizing: border-box; border-radius: 24px; padding: 8px; overflow: hidden; }
+  .chat-folder-menu-sheet { position: static; flex: none; width: min(520px, 100%); max-width: none; max-height: none; margin: 0 auto; border-radius: 24px; }
+  .chat-folder-preview-card { min-height: 0; }
   .chat-folder-menu-sheet .chat-folder-menu-title { padding: 8px 12px 10px; }
   @media (min-width: 581px) { .chat-folder-preview-overlay { display: none; } }
   .contact-form-actions button.primary { background: var(--accent); color: #fff; }
@@ -944,6 +983,9 @@ const CSS = `
     align-items: flex-end; justify-content: center;
   }
   .new-chat-overlay.open { display: flex; }
+  .new-chat-sheet, .ch-sheet {
+    max-height: 100%; overflow-y: auto; overscroll-behavior: contain;
+  }
   .new-chat-sheet {
     background: var(--card); border-radius: 18px 18px 0 0;
     padding: 20px 20px calc(32px + var(--safe-area-inset-bottom, 0px));
@@ -962,7 +1004,7 @@ const CSS = `
   }
   .new-chat-input:focus { border-color: var(--accent); }
   .new-chat-actions {
-    display: flex; gap: 10px; justify-content: flex-end; margin-top: 14px;
+    display: flex; gap: 10px; justify-content: flex-end; margin-top: 14px; flex-wrap: wrap;
   }
   .btn-cancel {
     padding: 9px 18px; border-radius: 8px; border: 1px solid var(--line);
@@ -1037,6 +1079,7 @@ const CSS = `
     display: flex; gap: 8px; margin-bottom: 12px;
   }
   .ch-new-input {
+    min-width: 0;
     flex: 1; padding: 9px 13px;
     border: 1px solid var(--line); border-radius: 10px;
     background: var(--bg); color: var(--text);
@@ -1406,7 +1449,8 @@ const CSS = `
     .list-tools.collapsed { visibility: hidden; }
     .list-tools { height: var(--tools-height); }
     .search-clear { bottom: 5px; }
-    .search, .send-input { font-size: 16px; }
+    .search, .send-input, .ch-new-input, .new-chat-input, .pb-search input,
+    .sim-number-input, .contact-field input, .contact-field textarea { font-size: 16px; }
     .contact-list { position: relative; --tools-height: 54px; }
     .contact-scroll-chrome {
       position: absolute; inset: 0 0 auto; background: transparent; pointer-events: none;
@@ -1414,6 +1458,8 @@ const CSS = `
     }
     .folder-tabs { position: relative; top: 0; pointer-events: auto; }
     .contact-items {
+      /* Keep iOS rubber-banding inside the chat list. */
+      overscroll-behavior-y: contain;
       --fade-end: var(--tabs-height, 52px);
       padding-bottom: 0;
       --list-mask: linear-gradient(to bottom, transparent calc(var(--fade-end) - 9px),
@@ -1421,6 +1467,7 @@ const CSS = `
       -webkit-mask-image: var(--list-mask);
       mask-image: var(--list-mask);
     }
+    .folder-swipe-lock .contact-items { overscroll-behavior-y: none; }
     .contact-items::before {
       content: ""; display: block; height: var(--tools-height);
     }
@@ -1436,7 +1483,12 @@ const CSS = `
     border-radius: var(--ha-card-border-radius, 16px); padding: 6px;
     box-shadow: var(--ha-dialog-box-shadow, 0 8px 26px rgb(0 0 0 / 24%));
   }
-  .msg-ctx-menu { max-height: 90dvh; overflow-y: auto; }
+  .msg-ctx-menu, .chat-folder-menu:not(.chat-folder-menu-sheet) {
+    max-height: var(--popup-height); max-width: min(300px, var(--popup-width));
+    overflow-y: auto; overscroll-behavior: contain; overflow-wrap: anywhere;
+    left: clamp(var(--popup-left), var(--menu-x), calc(100vw - var(--popup-right) - var(--menu-width)));
+    top: clamp(var(--popup-top), var(--menu-y), calc(100dvh - var(--popup-bottom) - var(--menu-height)));
+  }
   .msg-ctx-item, .chat-folder-menu-row {
     display:flex; align-items:center; cursor:pointer; transition:background .1s;
     border: 0; background: transparent; color: var(--text); font: inherit; font-size: 14px;
@@ -1446,9 +1498,15 @@ const CSS = `
     background: color-mix(in srgb, var(--accent) 12%, transparent);
   }
   :is(.msg-ctx-item,.chat-folder-menu-row,.icon-btn,.code-copy) ha-icon { --mdc-icon-size: 20px; }
-  .sms-tools { width: min(390px, 92vw); max-height: 82dvh; padding: 16px; overflow-wrap: anywhere; }
+  .sms-tools {
+    position: fixed; inset: var(--popup-top) var(--popup-right) var(--popup-bottom) var(--popup-left);
+    margin: auto; width: min(390px, 92vw, var(--popup-width)); max-width: var(--popup-width);
+    max-height: min(82dvh, var(--popup-height)); padding: 16px;
+    overflow: auto; overscroll-behavior: contain; overflow-wrap: anywhere;
+  }
   .sms-tools::backdrop { background: rgb(0 0 0 / 45%); }
-  .sms-tools header { display:flex; align-items:center; justify-content:space-between; }
+  .sms-tools header { display:flex; align-items:center; justify-content:space-between; gap:8px; position:sticky; top:-16px; background:var(--card); }
+  .sms-tools :is(form, article, section) { grid-template-columns: minmax(0, 1fr); }
   .sms-tools p { white-space: pre-wrap; color: var(--sub); margin: 8px 0; }
   .sms-tools form, .sms-tools article, .sms-tools section { display:grid; gap:8px; margin-top:12px; min-width:0; }
   .sms-tools article { border-top: 1px solid var(--line); padding-top: 12px; }
@@ -1489,7 +1547,7 @@ const CSS = `
     .chat-header { gap:3px; padding:8px; }
     .chat-header .icon-btn { padding:6px; }
     .chat-title, .chat-subtitle { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .chat-folder-menu-page { max-height:calc(48dvh - 16px); }
+    .chat-folder-menu-page { max-height:min(422px, calc(var(--popup-height) * .52 - 14px)); }
   }
   @media (prefers-reduced-motion: reduce) {
     .glass-lens, .folder-tab, .swipe-inner, .contact-items { transition: none !important; }
@@ -1694,6 +1752,7 @@ class SmsGammuPanel extends HTMLElement {
 
   disconnectedCallback() {
     clearTimeout(this._dateTimer);
+    this._dismissPull?.();
     this._cancelHeaderSettle?.();
     this._listHeaderObserver?.disconnect();
     this._previewObserver?.disconnect();
@@ -2190,16 +2249,16 @@ class SmsGammuPanel extends HTMLElement {
   }
 
   async _deleteMsg(id) {
+    const number = this._activeNumber;
     try {
       await this._api(`delete/${id}`, "POST");
-      this._messages = this._messages.filter((m) => m.id !== id);
-      const c = this._contacts.find((c) => c.number === this._activeNumber);
-      if (c) c.total = Math.max(0, (c.total || 1) - 1);
-      this._renderMessages();
-      this._renderContacts();
+      if (this._activeNumber === number) {
+        this._messages = this._messages.filter(m => m.id !== id);
+        this._renderMessages();
+      }
+      await this._refreshContacts();
     } catch (e) {
-      this._error = e.message;
-      this._renderMessages();
+      this._showToast(e.message);
     }
   }
 
@@ -3123,18 +3182,17 @@ class SmsGammuPanel extends HTMLElement {
       "border:none; padding:0; background:transparent;",
       "width:100%; max-width:480px;",
       "margin: auto auto 0 auto;",   // bottom sheet — прижат к низу
-      "max-height: 90vh;",
+      "max-height: min(90dvh, calc(100dvh - var(--safe-area-inset-top, env(safe-area-inset-top, 0px)))); overflow-y:auto;",
     ].join(" ");
 
     const style = document.createElement("style");
-    // Берём цвета из CSS переменных HA которые доступны в document (не в shadow)
     style.textContent = [
       "dialog#pb-dialog, dialog#pb-dialog * { outline:none; }",
       "dialog#pb-dialog::backdrop { background: rgba(0,0,0,.55); }",
       ".pb-d-sheet {",
       "  background: var(--card-background-color, #fff);",
       "  border-radius: 18px 18px 0 0;",
-      "  padding-bottom: max(env(safe-area-inset-bottom,0px), 16px);",
+      "  padding-bottom: max(var(--safe-area-inset-bottom,0px), env(safe-area-inset-bottom,0px), 16px);",
       "  font-family: var(--paper-font-body1_-_font-family, Roboto, sans-serif);",
       "}",
       ".pb-d-handle {",
@@ -3143,7 +3201,7 @@ class SmsGammuPanel extends HTMLElement {
       "  margin: 12px auto 6px;",
       "}",
       ".pb-d-header {",
-      "  padding: 6px 20px 14px;",
+      "  padding: 6px 20px 14px; overflow-wrap:anywhere;",
       "  border-bottom: 1px solid var(--divider-color, #eee);",
       "}",
       ".pb-d-name { font-size:16px; font-weight:600; color: var(--primary-text-color, #111); }",
@@ -3159,7 +3217,6 @@ class SmsGammuPanel extends HTMLElement {
       ".pb-d-btn:is(:hover,:focus-visible,:active) { background: color-mix(in srgb,var(--primary-color) 12%,transparent); }",
       ".pb-d-btn.danger { color: var(--error-color, #e53935); }",
     ].join(" ");
-    document.head.appendChild(style);
 
     const svgPhone = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>';
     const svgChat = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
@@ -3181,7 +3238,7 @@ class SmsGammuPanel extends HTMLElement {
         '<button class="pb-d-btn danger" id="pb-d-delete">' + svgDel + '<span id="pb-d-delete-lbl"></span></button>' +
       '</div>';
 
-    document.body.appendChild(dialog);
+    this.shadowRoot.append(style, dialog);
 
     dialog.addEventListener("click", (e) => {
       const rect = dialog.querySelector(".pb-d-sheet").getBoundingClientRect();
@@ -3192,6 +3249,11 @@ class SmsGammuPanel extends HTMLElement {
       this._activeTab = "chats";
       this.shadowRoot.getElementById("phonebook-btn").style.color = "";
       this._switchTab(); this._selectContact(n);
+    });
+    dialog.querySelector("#pb-d-call").addEventListener("click", () => {
+      const number = this._pbSheetNumber;
+      this._closePbSheet();
+      this._callNumber(number);
     });
     dialog.querySelector("#pb-d-mute").addEventListener("click", () => {
       const n = this._pbSheetNumber; dialog.close(); this._toggleMute(n);
@@ -4213,6 +4275,15 @@ class SmsGammuPanel extends HTMLElement {
             </div>
           </div>
           <div class="contact-list" id="contact-list">
+            <div class="pull-refresh" aria-hidden="true">
+              <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor"
+                   stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                ${Array.from({ length: 10 }, (_, i) =>
+                  `<path class="pull-tick" style="--tick:${i}" transform="rotate(${i * 36} 13 13)" d="M13 2v3.8"/>`
+                ).join("")}
+                <path class="pull-arrow" d="M13 9.5v7m-3-3 3 3 3-3" stroke-width="1.6"/>
+              </svg>
+            </div>
             <div class="contact-scroll-chrome">
               <div class="list-tools">
                 <div class="list-search">
@@ -4991,6 +5062,51 @@ class SmsGammuPanel extends HTMLElement {
     let frame = 0;
     let idleTimer;
     let touching = false;
+    const pullThreshold = 72;
+    const pullIndicator = list.querySelector(".pull-refresh");
+    let pull = null;
+    let pullLoading = false;
+    const positionPull = (travel, progress, scrollTop) => {
+      // WebKit can already have moved the rows during native overscroll.
+      const bounce = Math.max(0, -scrollTop);
+      const gap = Math.max(0, travel - bounce);
+      // The header sits outside the native scroller. Follow the full displacement
+      // while leaving its search-collapse transform independent.
+      const offset = gap + bounce;
+      header.style.translate = `0 ${offset}px`;
+      rows.style.transform = gap ? `translate3d(0,${gap}px,0)` : "";
+      const visible = Math.min(1, Math.max(0, (travel - 8) / 24));
+      pullIndicator.style.opacity = visible;
+      pullIndicator.style.transform = `translate3d(0,${offset / 2}px,0) scale(${.6 + .4 * visible})`;
+      pullIndicator.style.setProperty("--pull-progress", progress);
+    };
+    const dismissPull = this._dismissPull = () => {
+      pull = null;
+      if (!pullIndicator.style.transform) return;
+      list.classList.remove("pull-tracking");
+      header.style.translate = "";
+      rows.style.transform = "";
+      pullIndicator.style.transform = "";
+      pullIndicator.style.opacity = "";
+      pullIndicator.classList.remove("ready");
+      // Let the spinner finish fading before restoring the arrow.
+      if (pullIndicator.classList.contains("loading")) {
+        const transitions = pullIndicator.getAnimations().map(animation => animation.finished);
+        Promise.allSettled(transitions).then(() => {
+          if (!pullIndicator.style.transform) pullIndicator.classList.remove("loading");
+        });
+      }
+    };
+    const holdSpinner = () => {
+      const top = scroller.scrollTop;
+      if (top > 0) {
+        dismissPull();
+        return;
+      }
+      // Keep the gap steady as WebKit releases its own rubber-band offset.
+      list.classList.toggle("pull-tracking", top < 0);
+      positionPull(48, 1, top);
+    };
     let lastY = 0;
     let lastTime = 0;
     let velocityY = 0;
@@ -5017,12 +5133,20 @@ class SmsGammuPanel extends HTMLElement {
       const tick = now => {
         const t = Math.max(0, Math.min(1, (now - start) / duration));
         scroller.scrollTop = target + (from - target) * (1 - t) ** 2;
+        this._syncListHeader();
         if (t < 1) frame = requestAnimationFrame(tick);
         else cancelSettle();
       };
       frame = requestAnimationFrame(tick);
     };
     const hasScrollEnd = "onscrollend" in scroller;
+    scroller.addEventListener("scroll", () => {
+      if (pullLoading && pullIndicator.style.transform) holdSpinner();
+      if (pull && !pull.active && scroller.scrollTop > 0) {
+        // Account for the native drag threshold when starting with search hidden.
+        pull.origin = Math.max(pull.origin, lastY + scroller.scrollTop);
+      }
+    }, { passive: true });
     const waitForIdle = () => {
       clearTimeout(idleTimer);
       if (!touching && !frame && scroller.scrollTop > 0 && scroller.scrollTop < this._toolsHeight) {
@@ -5032,24 +5156,81 @@ class SmsGammuPanel extends HTMLElement {
     scroller.addEventListener("touchstart", event => {
       cancelSettle();
       touching = true;
-      lastY = event.touches[0].clientY;
+      const touch = event.touches[0];
+      lastY = touch.clientY;
+      if (pull) dismissPull();
+      if (mobile.matches && !pullLoading && !animating && !this._openSwipe
+          && event.touches.length === 1 && scroller.scrollTop <= this._toolsHeight) {
+        // Consume any remaining search header travel before measuring the pull.
+        pull = {
+          x: touch.clientX, startY: lastY, origin: lastY + Math.max(0, scroller.scrollTop),
+          active: false, ready: false, signalled: false,
+        };
+      }
       lastTime = event.timeStamp;
       velocityY = 0;
     }, { passive: true });
     scroller.addEventListener("touchmove", event => {
-      if (!mobile.matches || event.touches.length !== 1 || horizontalIntent) return;
+      if (!mobile.matches || event.touches.length !== 1 || horizontalIntent || event.defaultPrevented) {
+        if (pull) dismissPull();
+        return;
+      }
       const elapsed = event.timeStamp - lastTime;
-      const y = event.touches[0].clientY;
+      const touch = event.touches[0];
+      const y = touch.clientY;
+      if (pull) {
+        const dy = y - pull.startY;
+        const dx = Math.abs(touch.clientX - pull.x);
+        const distance = Math.max(0, y - pull.origin);
+        const top = scroller.scrollTop;
+        if (!pull.active && (dy < -6 || (dx > 6 && dx >= Math.abs(dy)))) {
+          dismissPull();
+        } else if (top <= 0 && (pull.active || (distance > 4 && dy > dx))) {
+          if (event.cancelable) event.preventDefault();
+          if (!pull.active) {
+            this._cancelChatPress?.();
+            pull.active = true;
+            pullIndicator.classList.remove("loading");
+            list.classList.add("pull-tracking");
+          }
+          pull.ready = distance >= (pull.ready ? pullThreshold - 6 : pullThreshold);
+          if (pull.ready && !pull.signalled) {
+            pull.signalled = true;
+            fireHaptic("light");
+          }
+          pullIndicator.classList.toggle("ready", pull.ready);
+          // The indicator fills at the threshold. The list continues to yield.
+          const travel = distance / (1 + distance / 160);
+          positionPull(travel, Math.min(1, distance / pullThreshold), top);
+        }
+      }
       if (elapsed > 0) velocityY = (y - lastY) / elapsed;
       lastY = y;
       lastTime = event.timeStamp;
-    }, { passive: true });
+    }, { passive: false });
     scroller.addEventListener("touchend", event => {
       touching = event.touches.length > 0;
+      if (!touching && pull) {
+        if (pull.ready && scroller.scrollTop <= 0) {
+          pull = null;
+          pullLoading = true;
+          pullIndicator.classList.add("loading");
+          holdSpinner();
+          void this._pollNow().finally(() => {
+            pullLoading = false;
+            dismissPull();
+          });
+        } else {
+          dismissPull();
+        }
+      }
       if (event.timeStamp - lastTime > 80 || Math.abs(velocityY) <= .8) settleSearch();
       else if (!hasScrollEnd) waitForIdle();
     }, { passive: true });
-    scroller.addEventListener("touchcancel", () => { touching = false; }, { passive: true });
+    scroller.addEventListener("touchcancel", () => {
+      touching = false;
+      if (pull) dismissPull();
+    }, { passive: true });
     scroller.addEventListener("wheel", cancelSettle, { passive: true });
     if (hasScrollEnd) scroller.addEventListener("scrollend", settleSearch);
     else scroller.addEventListener("scroll", waitForIdle, { passive: true });
@@ -5067,6 +5248,7 @@ class SmsGammuPanel extends HTMLElement {
     };
     const preparePreview = (direction, requestedId) => {
       cancelSettle();
+      dismissPull();
       if (previewDirection === direction) return;
       const tabs = this._folderTabDefinitions();
       if (tabs.length < 2) return;
@@ -5426,6 +5608,13 @@ class SmsGammuPanel extends HTMLElement {
     });
   }
 
+  _positionMenu(menu, x, y) {
+    menu.style.setProperty("--menu-width", menu.offsetWidth + "px");
+    menu.style.setProperty("--menu-height", menu.offsetHeight + "px");
+    menu.style.setProperty("--menu-x", x + "px");
+    menu.style.setProperty("--menu-y", y + "px");
+  }
+
   _showChatFolderMenu(event, number) {
     if (!number) return;
     this.shadowRoot.querySelector(".chat-folder-menu")?.remove();
@@ -5479,9 +5668,7 @@ class SmsGammuPanel extends HTMLElement {
     } else {
       this.shadowRoot.appendChild(menu);
       const point = event?.clientX != null ? { x: event.clientX, y: event.clientY } : { x: 20, y: 80 };
-      const margin = 8;
-      menu.style.left = `${Math.max(margin, Math.min(point.x, window.innerWidth - menu.offsetWidth - margin))}px`;
-      menu.style.top = `${Math.max(margin, Math.min(point.y, window.innerHeight - menu.offsetHeight - margin))}px`;
+      this._positionMenu(menu, point.x, point.y);
     }
     let closed = false;
     const close = () => {
@@ -5808,18 +5995,14 @@ class SmsGammuPanel extends HTMLElement {
       `;
 
       const rect = bubble.getBoundingClientRect();
-      const vw = window.innerWidth, vh = window.innerHeight;
       this.shadowRoot.appendChild(menu);
       const mw = menu.offsetWidth, mh = menu.offsetHeight;
 
       // Чужие — меню справа от пузырька, свои — меню слева от пузырька
-      let x = isOut ? rect.left - mw + 20 : rect.right - 20;
+      const x = isOut ? rect.left - mw + 20 : rect.right - 20;
       let y = rect.bottom - 10;
-      if (x < 4) x = 4;
-      if (x + mw > vw - 4) x = vw - mw - 4;
-      if (y + mh > vh - 4) y = rect.top - mh + (mh * 0.25);
-      menu.style.left = x + "px";
-      menu.style.top = Math.max(4, Math.min(y, vh - mh - 4)) + "px";
+      if (y + mh > window.innerHeight - 8) y = rect.top - mh + (mh * 0.25);
+      this._positionMenu(menu, x, y);
 
       menu.querySelectorAll(".msg-ctx-item").forEach(item => {
         item.addEventListener("click", async () => {
@@ -5831,7 +6014,12 @@ class SmsGammuPanel extends HTMLElement {
             const ok = await this._copyToClipboard(text);
             this._showToast(this._t(ok ? "copied" : "copy_failed"));
           } else if (action === "pin-message") {
-            await this._api(`${isMessagePinned ? "unpin_message" : "pin_message"}/${msgId}`, "POST").catch(() => {});
+            try {
+              await this._api(`${isMessagePinned ? "unpin_message" : "pin_message"}/${msgId}`, "POST");
+            } catch (error) {
+              this._showToast(error.message);
+              return;
+            }
             const msg = this._messages.find(m => m.id === msgId);
             if (msg) {
               const updated = {...msg, ...this._messageView?.page.get(msgId), is_message_pinned: isMessagePinned ? 0 : 1};
@@ -5840,8 +6028,7 @@ class SmsGammuPanel extends HTMLElement {
             this._renderMessages();
           } else if (action === "delete") {
             if (!confirm(this._t("delete_msg") + "?")) return;
-            await this._api(`delete/${msgId}`, "POST").catch(() => {});
-            bubble.closest(".msg-row")?.remove();
+            await this._deleteMsg(msgId);
           }
         });
       });
@@ -5865,19 +6052,19 @@ class SmsGammuPanel extends HTMLElement {
 
 
   _showPinnedMessages() {
-    document.querySelector(".pinned-dialog")?.remove();
+    this.shadowRoot.querySelector(".pinned-dialog")?.remove();
     const pins = this._messages.filter(m => m.is_message_pinned);
     if (!pins.length) return;
     const overlay = document.createElement("div");
     overlay.className = "pinned-dialog";
-    overlay.style.cssText = "position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:18px";
+    overlay.style.cssText = "position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:var(--popup-top) var(--popup-right) var(--popup-bottom) var(--popup-left)";
     const sheet = document.createElement("div");
-    sheet.style.cssText = "position:relative;width:min(720px,100%);max-height:min(85vh,760px);display:flex;flex-direction:column;background:var(--card,#202020);color:var(--text,#fff);border:1px solid var(--line,#444);border-radius:16px;overflow:hidden;box-shadow:0 16px 50px rgba(0,0,0,.5)";
+    sheet.style.cssText = "position:relative;width:min(720px,100%);max-height:min(85dvh,760px,var(--popup-height));display:flex;flex-direction:column;background:var(--card,#202020);color:var(--text,#fff);border:1px solid var(--line,#444);border-radius:16px;overflow:hidden;box-shadow:0 16px 50px rgba(0,0,0,.5)";
     const head = document.createElement("div");
     head.style.cssText = "display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line,#444);font-weight:600";
     head.innerHTML = `<span><ha-icon aria-hidden="true" icon="mdi:pin-outline"></ha-icon> ${this._t("pinned_messages")} · ${pins.length}</span><button style="border:0;background:none;color:inherit;font-size:24px;cursor:pointer">×</button>`;
     const list = document.createElement("div");
-    list.style.cssText = "overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px";
+    list.style.cssText = "overflow:auto;overflow-wrap:anywhere;padding:12px;display:flex;flex-direction:column;gap:8px";
     let last = "";
     for (const m of pins) {
       const day = this._fmtDateLabel(m.date);
@@ -5899,7 +6086,7 @@ class SmsGammuPanel extends HTMLElement {
     const updateBottomButton = () => { toBottom.style.display = list.scrollTop < list.scrollHeight - list.clientHeight - 80 ? "flex" : "none"; };
     list.addEventListener("scroll", updateBottomButton, { passive: true });
     toBottom.addEventListener("click", () => list.scrollTo({ top: list.scrollHeight, behavior: "smooth" }));
-    sheet.append(head, list, toBottom); overlay.appendChild(sheet); document.body.appendChild(overlay);
+    sheet.append(head, list, toBottom); overlay.appendChild(sheet); this.shadowRoot.appendChild(overlay);
     requestAnimationFrame(() => {
       list.scrollTop = list.scrollHeight;
       requestAnimationFrame(() => { list.scrollTop = list.scrollHeight; });

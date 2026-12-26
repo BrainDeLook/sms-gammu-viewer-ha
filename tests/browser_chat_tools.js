@@ -19,12 +19,22 @@ const assert = require("node:assert/strict");
       }));
       let jobs = [], folders = [], previews = 0, mode = "manual";
       let misses = 0;
+      let polls = 0;
+      const calls = [];
+      let finishPoll;
       await page.route("**/*", async route => {
         const url = new URL(route.request().url()), path = url.pathname.slice(1);
         if (url.hostname !== "panel.test") return route.abort();
         if (!path) return route.fulfill({contentType:"text/html", body:'<meta name="viewport" content="width=device-width, initial-scale=1"><body style="margin:0"></body>'});
         if (!path.startsWith("api/")) return route.fulfill({contentType:"text/javascript", body: fs.readFileSync("custom_components/sms_gammu_viewer/frontend/"+path)});
         const cmd = path.split("/")[2];
+        if (cmd === "call") calls.push(path.split("/")[3]);
+        if (cmd === "delete") messages = messages.filter(m => m.id !== Number(path.split("/")[3]));
+        if (cmd === "poll_now") {
+          polls++;
+          await new Promise(resolve => { finishPoll = resolve; });
+          return route.fulfill({json:{ok:true}});
+        }
         if (cmd === "backup") return route.fulfill({contentType:"application/octet-stream",body:"test snapshot"});
         if (cmd === "restore") {
           if (route.request().headers()["x-sms-restore"] !== "replace" || route.request().postData() !== "test snapshot")
@@ -72,6 +82,11 @@ const assert = require("node:assert/strict");
       await page.goto("http://panel.test/");
       await page.evaluate(async () => {
         await import("/panel.js");
+        customElements.define("ha-icon", class extends HTMLElement {
+          connectedCallback() {
+            this.style.cssText = "display:inline-block;width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px)";
+          }
+        });
         const panel = document.createElement("sms-gammu-panel");
         const connection = Object.assign(new EventTarget(), {connected:true,async subscribeEvents(){return () => {}}});
         panel.hass = {connection,user:{is_admin:true},language:"ru",auth:{data:{access_token:"test"}}};
@@ -80,6 +95,13 @@ const assert = require("node:assert/strict");
       });
       const el = selector => page.locator(selector).first();
       const tap = selector => mobile ? el(selector).tap() : el(selector).click();
+      const checkDialog = async (top, bottom) => {
+        const {width, height} = page.viewportSize();
+        const box = await el("dialog.sms-tools[open]").boundingBox();
+        assert.ok(Math.abs(box.x * 2 + box.width - width) < 2);
+        assert.ok(Math.abs(box.y * 2 + box.height - height - top + bottom) < 2);
+        assert.ok(box.y >= top && box.y + box.height <= height - bottom);
+      };
       const context = async selector => {
         if (!mobile) return el(selector).click({button:"right"});
         const box = await el(selector).boundingBox();
@@ -90,6 +112,64 @@ const assert = require("node:assert/strict");
         await page.waitForTimeout(200);
         await cdp.detach();
       };
+      if (mobile) {
+        await el(".contact-item").waitFor();
+        await page.waitForFunction(() => document.querySelector("sms-gammu-panel")._toolsHeight > 0);
+        await el("#contact-items").evaluate(scroller => { scroller.scrollTop = 0; });
+        await el(".contact-item").tap({trial:true});
+        const row = await el(".contact-item").boundingBox();
+        const cdp = await page.context().newCDPSession(page);
+        const touch = (type, dy) => cdp.send("Input.dispatchTouchEvent", {
+          type, touchPoints: dy === undefined ? [] : [{x:row.x+row.width/2,y:row.y+row.height/2+dy}]
+        });
+        const pull = el(".pull-refresh");
+        const initialY = row.y;
+        const searchY = (await el("#search").boundingBox()).y;
+        const header = await el(".contacts-header").boundingBox();
+        const checkPullPosition = async () => {
+          const icon = await pull.boundingBox();
+          const search = await el("#search").boundingBox();
+          const firstChat = await el(".contact-item").boundingBox();
+          assert.ok(icon.y >= header.y + header.height);
+          assert.ok(icon.y + icon.height <= search.y);
+          assert.ok(Math.abs((firstChat.y - search.y) - (initialY - searchY)) < 1);
+        };
+        await touch("touchStart", 0);
+        await touch("touchMove", 24);
+        await page.waitForFunction(() => Number(getComputedStyle(
+          document.querySelector("sms-gammu-panel").shadowRoot.querySelector(".pull-refresh")
+        ).opacity) > 0);
+        assert.equal(await pull.evaluate(icon => icon.classList.contains("ready")), false);
+        await touch("touchMove", 46);
+        await touch("touchMove", 84);
+        await el(".pull-refresh.ready").waitFor();
+        const armedY = (await el(".contact-item").boundingBox()).y;
+        assert.ok(armedY > initialY + 35);
+        await touch("touchMove", 156);
+        await page.waitForFunction(y =>
+          document.querySelector("sms-gammu-panel").shadowRoot.querySelector(".contact-item")
+            .getBoundingClientRect().y > y + 10, armedY);
+        const stretched = await el(".contact-item").boundingBox();
+        assert.ok(stretched.y < armedY + 72);
+        await checkPullPosition();
+        assert.equal(polls, 0);
+        const requested = page.waitForRequest(r => r.url().endsWith("/poll_now"));
+        await touch("touchEnd");
+        await requested;
+        await el(".pull-refresh.loading").waitFor();
+        assert.equal(await pull.evaluate(icon => getComputedStyle(icon.querySelector("svg")).animationName), "spin");
+        await el("#search").evaluate(input => Promise.all(
+          input.closest(".contact-scroll-chrome").getAnimations().map(animation => animation.finished)
+        ));
+        await checkPullPosition();
+        assert.equal(polls, 1);
+        finishPoll();
+        await el(".pull-refresh.loading").waitFor({state:"detached"});
+        assert.equal(await pull.evaluate(icon => getComputedStyle(icon).opacity), "0");
+        assert.ok(Math.abs((await el(".contact-item").boundingBox()).y - initialY) < 1);
+        assert.ok(Math.abs((await el("#search").boundingBox()).y - searchY) < 1);
+        await cdp.detach();
+      }
       await tap(".contact-item");
       await tap(".code-copy");
       assert.equal(await page.evaluate(()=>window.copied),"001234");
@@ -147,12 +227,26 @@ const assert = require("node:assert/strict");
       await tap("[data-tool=delete]");
       await el("#message-tools").waitFor({state:"hidden"});
       assert.deepEqual(messages.map(m => m.id), [3]);
+      const top = mobile ? 59 : 0, bottom = mobile ? 34 : 0;
+      await page.evaluate(([top,bottom]) => {
+        const panel = document.querySelector("sms-gammu-panel");
+        panel.style.setProperty("--safe-area-inset-top", top + "px");
+        panel.style.setProperty("--safe-area-inset-bottom", bottom + "px");
+      }, [top,bottom]);
       await tap("#mute-contact-btn");
+      await checkDialog(top,bottom);
+      if (mobile) {
+        await page.setViewportSize({width:568,height:320});
+        await checkDialog(top,bottom);
+        await el('[data-seconds="0"]').tap({trial:true});
+        await page.setViewportSize({width:375,height:812});
+      }
       await tap('[data-seconds="3600"]');
       await el("#mute-contact-btn.muted-active").waitFor();
       assert.ok(chat.is_muted);
       await el("#send-input").fill("Test");
       await tap("#chat-schedule");
+      await checkDialog(top,bottom);
       await tap(".sms-tools form button");
       await el("[data-job]").waitFor();
       assert.equal(jobs[0].text, "Test");
@@ -161,6 +255,15 @@ const assert = require("node:assert/strict");
       await el("[data-job]").waitFor({state:"detached"});
       assert.equal(jobs.length, 0);
       await tap(".sms-tools header button");
+      await context(".msg-meta");
+      await tap('.msg-ctx-menu [data-action="delete"]');
+      await el(".msg-bubble").waitFor({state:"detached"});
+      assert.equal(await page.evaluate(()=>document.querySelector("sms-gammu-panel")._messages.length),0);
+      if (mobile) {
+        await page.evaluate(()=>document.querySelector("sms-gammu-panel")._openPbSheet("1234","Test",false));
+        await Promise.all([page.waitForResponse(r=>r.url().endsWith("/call/1234")), tap("#pb-d-call")]);
+        assert.deepEqual(calls, ["1234"]);
+      }
       if (mobile) await tap("#back-btn");
       await el(".contact-item").waitFor();
       await page.waitForTimeout(400);

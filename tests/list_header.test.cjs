@@ -6,21 +6,34 @@ const source = fs.readFileSync(require('node:path').join(__dirname, '../custom_c
 
 test('mobile search follows native scroll in both directions and keeps folder offsets', () => {
   const events = {};
+  const rows = { style: {} };
   const scroller = {
-    scrollTop: 0, onscrollend: null, style: {}, querySelector: () => ({}),
-    addEventListener(key, fn) { events[key] = fn; },
+    scrollTop: 0, onscrollend: null, style: {}, querySelector: () => rows,
+    addEventListener(key, fn) {
+      const previous = events[key];
+      events[key] = event => { previous?.(event); fn(event); };
+    },
   };
   const tools = {
     offsetHeight: 54, style: {}, classList: { toggle() {} },
   };
   const nodes = {
+    '.pull-refresh': {
+      style: { setProperty() {} }, getAnimations: () => [],
+      classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
+    },
     '#contact-items': scroller, '.list-tools': tools,
     '.contact-scroll-chrome': { offsetHeight: 100, style: {} },
   };
-  const list = { dataset: {}, style: { setProperty() {} }, querySelector: key => nodes[key], addEventListener() {} };
+  const list = {
+    dataset: {}, style: { setProperty() {} }, classList: { add() {}, remove() {}, toggle() {} },
+    querySelector: key => nodes[key], addEventListener() {},
+  };
   const method = source.slice(source.indexOf('  _initFolderSwipe() {'), source.indexOf('  _folderTabDefinitions() {'));
+  let haptics = 0;
   const Panel = vm.runInNewContext(`(class { ${method} })`, {
     clearTimeout,
+    fireHaptic() { haptics++; },
     window: { CSS: { supports: () => true }, matchMedia: () => ({ matches: true }), addEventListener() {} },
     ResizeObserver: class { constructor(fn) { this.observe = fn; } },
   });
@@ -30,6 +43,8 @@ test('mobile search follows native scroll in both directions and keeps folder of
   panel._folderOffsets = new Map([['deep', 120]]);
   panel._search = '';
   panel._initFolderSwipe();
+  let refreshes = 0;
+  panel._pollNow = async () => { refreshes++; };
   assert.equal(scroller.scrollTop, 54);
   assert.equal(panel._folderScrollTop('empty'), 54);
   assert.equal(panel._folderScrollTop('deep'), 174);
@@ -62,5 +77,38 @@ test('mobile search follows native scroll in both directions and keeps folder of
     scroller.scrollTop = 200;
     events.scrollend();
     assert.equal(scroller.scrollTop, 200);
+  }
+  for (const [top, x, y, end, expected, prevented = false] of [
+    [0, 0, 50, 'touchend', 0],
+    [0, 90, 75, 'touchend', 0],
+    [54, 0, 80, 'touchend', 0],
+    [0, 0, 80, 'touchcancel', 0],
+    [0, 0, 80, 'touchend', 0, true],
+  ]) {
+    scroller.scrollTop = top;
+    events.touchstart({ timeStamp: 10, touches: [{ clientX: 0, clientY: 0 }] });
+    scroller.scrollTop = 0;
+    events.touchmove({ timeStamp: 30, defaultPrevented: prevented, touches: [{ clientX: x, clientY: y }] });
+    assert.equal(refreshes, 0);
+    events[end]({ timeStamp: 40, touches: [] });
+    assert.equal(refreshes, expected);
+  }
+  assert.equal(haptics, 1);
+  // Reveal the 54px search header, then pull past the threshold in the same gesture.
+  scroller.scrollTop = 54;
+  events.touchstart({ timeStamp: 100, touches: [{ clientX: 0, clientY: 0 }] });
+  scroller.scrollTop = -30;
+  for (const y of [126, 124, 132]) {
+    events.touchmove({ timeStamp: 100 + y, touches: [{ clientX: 0, clientY: y }] });
+  }
+  assert.equal(haptics, 2);
+  events.touchend({ timeStamp: 240, touches: [] });
+  assert.equal(refreshes, 1);
+  // Together the browser bounce and the transform should give a constant 48px.
+  for (const top of [-30, -10, 0]) {
+    scroller.scrollTop = top;
+    events.scroll();
+    assert.equal(rows.style.transform, `translate3d(0,${48 + top}px,0)`);
+    assert.equal(nodes['.contact-scroll-chrome'].style.translate, '0 48px');
   }
 });
