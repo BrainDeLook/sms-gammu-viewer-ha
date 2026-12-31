@@ -136,7 +136,9 @@ data:
 
 ## Settings (polling interval & notifications)
 
-Go to **Settings → Devices & Services → SMS Gammu Viewer → Configure** (⚙️):
+Go to **Settings → Devices & Services → SMS Gammu Viewer** and open **SMS Gammu Viewer settings**. Choose a section on the left on desktop or use the back arrow to return to the list on mobile. Save each section separately.
+
+Administrators can access settings even when SMS is hidden from the sidebar. If your Home Assistant version doesn't show the settings button, use **Configure** (⚙️) next to the gateway.
 
 ### Polling Interval
 

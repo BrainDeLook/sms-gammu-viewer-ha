@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import hashlib
+import inspect
 import json
 import logging
 import re
@@ -151,6 +152,23 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if is_first:
         # Карточка и статика регистрируются всегда, панель — по настройке
         await _register_frontend(hass)
+        if "config_panel_domain" in inspect.signature(async_register_built_in_panel).parameters:
+            version = await _integration_version(hass)
+            async_register_built_in_panel(
+                hass,
+                component_name="custom",
+                frontend_url_path=DOMAIN,
+                config_panel_domain=DOMAIN,
+                require_admin=True,
+                config={
+                    "entry_id": entry.entry_id,
+                    "_panel_custom": {
+                        "name": "sms-gammu-settings",
+                        "module_url": f"/{PANEL_URL}/{FRONTEND_PATH}/settings.js?v={version}",
+                    },
+                },
+            )
+            entry.async_on_unload(partial(async_remove_panel, hass, DOMAIN, warn_if_unknown=False))
         show_panel = entry.data.get(CONF_SHOW_PANEL, DEFAULT_SHOW_PANEL)
         if show_panel:
             await _register_panel(hass)
@@ -547,7 +565,15 @@ async def _register_frontend(hass: HomeAssistant) -> None:
                 f"/{PANEL_URL}/{FRONTEND_PATH}",
                 str(frontend_dir),
                 cache_headers=False,
-            )
+            ),
+            *(
+                StaticPathConfig(
+                    f"/{PANEL_URL}/settings-{language}.json",
+                    str(frontend_dir.parent / source),
+                    cache_headers=False,
+                )
+                for language, source in (("ru", "translations/ru.json"), ("en", "strings.json"))
+            ),
         ])
     except Exception as e:
         # Путь уже зарегистрирован (повторный setup без рестарта HA)
