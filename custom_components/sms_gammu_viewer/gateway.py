@@ -21,6 +21,10 @@ _LOGGER = logging.getLogger(__name__)
 SEND_TIMEOUT = 30
 
 
+class GatewayOffline(Exception):
+    """No SMS submission was attempted."""
+
+
 class GatewayClient:
     def __init__(self, hass: HomeAssistant, cfg: dict) -> None:
         self._session = async_get_clientsession(hass)
@@ -274,7 +278,10 @@ class GatewayClient:
             return None
         return await self._request("GET", "/status/reset", timeout=30)
 
-    async def send_sms(self, number: str, text: str) -> bool:
+    async def ussd(self, code, session=None):
+        return await self._request("POST", "/v1/ussd", timeout=45, json={"code":code, "session":session})
+
+    async def send_sms(self, number: str, text: str, operation: str | None = None) -> bool:
         """Отправляет SMS ровно один раз.
 
         Gateway принимает form-data (не JSON). Параметр unicode=true обязателен
@@ -284,8 +291,21 @@ class GatewayClient:
         принять команду, а HTTP-ответ потерялся. Слепой повтор в таком случае
         создаёт дубликаты, поэтому автоматического retry намеренно нет.
         """
-        if self._lean_api_supported is None:
-            await self.get_queued_messages()
+        try:
+            if self._lean_api_supported is None:
+                await self.get_queued_messages()
+            if self._lean_api_supported:
+                status = await self._request("GET", "/v1/status", timeout=12)
+                if not status.get("online", True) or status.get("network", {}).get("State") in (
+                    "NoNetwork", "SearchingForNetwork", "RegistrationDenied", "NetworkStatusUnknown"
+                ):
+                    raise GatewayOffline
+        except aiohttp.ClientResponseError as error:
+            if error.status == 503:
+                raise GatewayOffline from error
+            return False
+        except (aiohttp.ClientConnectionError, asyncio.TimeoutError) as error:
+            raise GatewayOffline from error
         # Определяем нужен ли Unicode режим (кириллица, emoji, и т.д.)
         needs_unicode = any(ord(c) > 127 for c in text)
         form_data = aiohttp.FormData()
@@ -301,6 +321,7 @@ class GatewayClient:
                         "number": number,
                         "text": text,
                         "unicode": needs_unicode,
+                        "operation": operation,
                     },
                 )
             else:
@@ -316,7 +337,7 @@ class GatewayClient:
                 e.status, e.message, number, len(text),
             )
         except aiohttp.ClientConnectorError as e:
-            _LOGGER.error("send_sms connection error (gateway unreachable?): %s", e)
+            raise GatewayOffline from e
         except (asyncio.TimeoutError, aiohttp.ServerTimeoutError):
             _LOGGER.error(
                 "send_sms timed out after %ds (number=%s); outcome is unknown, "
@@ -325,6 +346,12 @@ class GatewayClient:
             )
         except Exception as e:
             _LOGGER.error("send_sms unexpected error: %s: %s", type(e).__name__, e)
+        if operation and self._lean_api_supported:
+            try:
+                result = await self._request("GET", f"/v1/sms/{operation}")
+                return result.get("state") == "sent"
+            except (aiohttp.ClientError, asyncio.TimeoutError):
+                pass
         return False
 
     async def test_connection(self) -> str | None:

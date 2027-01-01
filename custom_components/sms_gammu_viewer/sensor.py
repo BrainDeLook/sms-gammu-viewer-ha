@@ -46,6 +46,9 @@ async def async_setup_entry(
             SmsSignalSensor(hass, entry),
             SmsNetworkSensor(hass, entry),
             SmsChatsSensor(hass, entry),
+            BalanceSensor(hass, entry, False),
+            BalanceSensor(hass, entry, True),
+            DisconnectSensor(hass, entry),
         ],
         update_before_add=True,
     )
@@ -398,3 +401,54 @@ class SmsNetworkSensor(_BaseSmsSensor):
     @property
     def native_value(self):
         return self._operator
+
+
+class BalanceSensor(_BaseSmsSensor):
+    def __init__(self, hass, entry, timestamp):
+        super().__init__(hass, entry)
+        self.timestamp = timestamp
+        self._attr_unique_id = entry.entry_id + ("_balance_updated" if timestamp else "_balance")
+        self._attr_name = "SMS Balance Last Update" if timestamp else "SMS Balance"
+        self._attr_device_class = "timestamp" if timestamp else "monetary"
+
+    async def async_added_to_hass(self):
+        from homeassistant.helpers.dispatcher import async_dispatcher_connect
+        from .ussd import SIGNAL
+        self.async_on_remove(async_dispatcher_connect(self.hass, SIGNAL, self.async_write_ha_state))
+
+    @property
+    def native_unit_of_measurement(self):
+        return None if self.timestamp else self._coord().ussd.options["currency"]
+
+    @property
+    def native_value(self):
+        from datetime import datetime, timezone
+        reading = self._coord().ussd.reading
+        if self.timestamp:
+            return datetime.fromtimestamp(reading["updated"], timezone.utc) if reading.get("updated") else None
+        return reading.get("value")
+
+    @property
+    def extra_state_attributes(self):
+        return {"stale": self._coord().ussd.reading.get("stale", False)}
+
+
+class DisconnectSensor(_BaseSmsSensor):
+    _attr_name = "SMS Last Disconnect"
+    _attr_device_class = "timestamp"
+
+    def __init__(self, hass, entry):
+        super().__init__(hass, entry)
+        self._attr_unique_id = entry.entry_id + "_last_disconnect"
+        self.ops = self._coord().ops
+
+    async def async_added_to_hass(self):
+        from homeassistant.helpers.dispatcher import async_dispatcher_connect
+        from .operations import SIGNAL
+        self.async_on_remove(async_dispatcher_connect(self.hass, SIGNAL, self.async_write_ha_state))
+
+    @property
+    def native_value(self):
+        from datetime import datetime, timezone
+        stamp = self.ops.last_disconnect
+        return datetime.fromtimestamp(stamp, timezone.utc) if stamp else None

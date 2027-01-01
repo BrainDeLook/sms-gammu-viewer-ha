@@ -19,5 +19,5 @@
     "cairosvg>=2.7.1"
   ],
   "single_config_entry": true,
-  "version": "3.27.0"
+  "version": "4.0.0"
 }

@@ -6,7 +6,7 @@
  * https://github.com/BrainDeLook/sms-gammu-viewer-ha
  */
 
-const CARD_VERSION = "2.1.0";
+const CARD_VERSION = "3.0.0";
 
 console.info(
   `%c SMS-GAMMU-VIEWER-CARD %c v${CARD_VERSION} `,
@@ -18,11 +18,13 @@ class SmsGammuViewerCard extends HTMLElement {
   setConfig(config) {
     this._config = {
       title: "SMS",
+      layout: "standard",
       max_items: 5,
       show_unread_only: false,
       panel_url: "/sms-viewer",
       ...config,
     };
+    if(this._config.layout==="modem") this._config.show_modem_info=true;
     this._contacts = [];
     this._error = null;
     this._stateObj = undefined; // форсируем перечитывание сенсора
@@ -61,7 +63,7 @@ class SmsGammuViewerCard extends HTMLElement {
     this._renderList();
     this._updateModemInfo();
     this._loadModemStatus();
-    this._loadLiveContacts();
+    if(this._config.layout!=="modem") this._loadLiveContacts();
   }
 
   set editMode(value) {
@@ -73,6 +75,7 @@ class SmsGammuViewerCard extends HTMLElement {
   }
 
   getCardSize() {
+    if(["modem","latest"].includes(this._config.layout)) return 3;
     return 1 + Math.min(this._config.max_items || 5, 5);
   }
 
@@ -115,9 +118,9 @@ class SmsGammuViewerCard extends HTMLElement {
     })?.[1];
     // Entity IDs can be prefixed by the config-entry title, so match both
     // their stable suffixes and friendly names rather than a hard-coded ID.
-    const signalState = findState(["_signal"], ["signal quality", "signal", "сигнал"]);
+    const signalState = states["sensor.signal_quality"] || findState(["_signal"], ["signal quality", "signal", "сигнал"]);
     const configuredNetwork = this._config.operator_entity && states[this._config.operator_entity];
-    const networkState = configuredNetwork || findState(["_network", "_network_operator", "_operator"], ["network operator", "operator", "оператор", "сеть"]);
+    const networkState = configuredNetwork || states["sensor.network_operator"] || findState(["_network", "_network_operator", "_operator"], ["network operator", "operator", "оператор", "сеть"]);
     const rawSignal = attrs.signal_percent ?? signalState?.state;
     const configuredName = String(this._config.operator_name || "").trim();
     const invalid = (value) => value === null || value === undefined || ["", "unknown", "unavailable", "none", "null"].includes(String(value).trim().toLowerCase());
@@ -144,10 +147,25 @@ class SmsGammuViewerCard extends HTMLElement {
     if (!invalid(rawNetwork)) parts.push(String(rawNetwork));
     if (pct !== null) parts.push(pct + "%");
     text.textContent = parts.length ? parts.join(" · ") : "—";
+    if(this._config.layout==="modem") {
+      const list=this.querySelector("#sgv-list");
+      const lines=[["Шлюз","binary_sensor.sms_gateway_online"],["Модем","binary_sensor.sms_modem_online"],
+        ["Регистрация в сети","binary_sensor.sms_network_registered"],["Баланс","sensor.sms_balance"]];
+      const rows=lines.map(([label,id])=>{
+        const item=states[id];
+        const value=invalid(item?.state)?"—":id.startsWith("binary_sensor.")?(item.state==="on"?"✓":"×"):
+          item.state+" "+(item.attributes.unit_of_measurement||"");
+        return `<div class="sgv-item"><span class="sgv-info">${label}</span><strong>${this._esc(value)}</strong></div>`;
+      }).join("");
+      if(rows!==this._modemRows || !list.childElementCount) {
+        this._modemRows=rows;
+        list.innerHTML=rows;
+      }
+    }
   }
 
   async _loadModemStatus() {
-    if (!this._hass?.callApi || this._statusPromise || Date.now() - this._statusFetchedAt < 5000) return;
+    if (!this._config.show_modem_info || !this._hass?.callApi || this._statusPromise || Date.now() - this._statusFetchedAt < 5000) return;
     this._statusPromise = this._hass.callApi("GET", "sms_gammu_viewer/status")
       .then((status) => {
         this._apiStatus = status || null;
@@ -390,8 +408,15 @@ class SmsGammuViewerCard extends HTMLElement {
           text-decoration: none;
           cursor: pointer;
         }
+        .compact .sgv-avatar,.compact .sgv-preview{display:none}
+        .compact .sgv-item{min-height:36px;padding:7px 16px}
+        :is(.expanded,.latest) .sgv-preview{white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;line-height:1.45}
+        .latest .sgv-preview{font-size:16px;-webkit-line-clamp:8;margin-top:8px;color:var(--primary-text-color)}
+        .expanded .sgv-item{align-items:flex-start;padding-block:14px}
+        .modem .sgv-item{cursor:default}
+        .modem .sgv-header>div{flex-wrap:wrap}
       </style>
-      <ha-card>
+      <ha-card class="${this._esc(this._config.layout)}">
         <div class="sgv-header">
           <div style="display:flex;align-items:center;gap:8px">
             <span class="sgv-title">${this._esc(this._config.title)}</span>
@@ -414,7 +439,7 @@ class SmsGammuViewerCard extends HTMLElement {
   _renderList() {
     const list = this.querySelector("#sgv-list");
     const badge = this.querySelector("#sgv-badge");
-    if (!list) return;
+    if (!list || this._config.layout==="modem") return;
 
     if (this._error) {
       list.innerHTML = `<div class="sgv-error">⚠ ${this._esc(this._error)}</div>`;
@@ -425,7 +450,7 @@ class SmsGammuViewerCard extends HTMLElement {
     if (this._config.show_unread_only) {
       items = items.filter((c) => c.unread > 0);
     }
-    items = items.slice(0, this._config.max_items || 5);
+    items = items.slice(0, this._config.layout==="latest"?1:this._config.max_items || 5);
 
     const totalUnread = this._contacts.reduce((s, c) => s + (c.unread || 0), 0);
     if (badge) {
@@ -454,7 +479,7 @@ class SmsGammuViewerCard extends HTMLElement {
             </span>
             <span class="sgv-date">${this._fmtDate(c.last_date)}</span>
           </div>
-          <div class="sgv-preview">${this._esc((c.last_text || "").slice(0, 50))}</div>
+          <div class="sgv-preview">${this._esc((c.last_text || "").slice(0, ["expanded","latest"].includes(this._config.layout)?600:50))}</div>
         </div>
       </div>
     `
@@ -471,7 +496,7 @@ class SmsGammuViewerCard extends HTMLElement {
   }
 
   static getStubConfig() {
-    return { title: "SMS", max_items: 5, show_unread_only: false, show_modem_info: false, operator_entity: "", operator_name: "" };
+    return { title: "SMS", layout:"standard", max_items: 5, show_unread_only: false, show_modem_info: false, operator_entity: "", operator_name: "" };
   }
 }
 
@@ -487,6 +512,7 @@ class SmsGammuViewerCardEditor extends HTMLElement {
       // символа.
       form.data = {
         title: config.title ?? "SMS",
+        layout: config.layout ?? "standard",
         max_items: config.max_items ?? 5,
         show_unread_only: config.show_unread_only ?? false,
         show_modem_info: config.show_modem_info ?? false,
@@ -507,6 +533,11 @@ class SmsGammuViewerCardEditor extends HTMLElement {
   static get _schema() {
     return [
       { name: "title", selector: { text: {} } },
+      { name:"layout", selector:{select:{mode:"dropdown",options:[
+        {value:"standard",label:"Стандартный"},{value:"compact",label:"Компактный"},
+        {value:"expanded",label:"Подробный"},{value:"latest",label:"Последнее сообщение"},
+        {value:"modem",label:"Состояние модема"}
+      ]}}},
       {
         name: "max_items",
         selector: { number: { mode: "box", min: 1, max: 50, step: 1 } },
@@ -521,6 +552,7 @@ class SmsGammuViewerCardEditor extends HTMLElement {
   _computeLabel(schema) {
     const labels = {
       title: "Заголовок карточки",
+      layout:"Вид карточки",
       max_items: "Количество диалогов",
       show_unread_only: "Показывать только непрочитанные",
       show_modem_info: "Показывать оператор и сигнал",
@@ -537,6 +569,7 @@ class SmsGammuViewerCardEditor extends HTMLElement {
     form.hass = this._hass;
     form.data = {
       title: this._config.title ?? "SMS",
+      layout:this._config.layout ?? "standard",
       max_items: this._config.max_items ?? 5,
       show_unread_only: this._config.show_unread_only ?? false,
       show_modem_info: this._config.show_modem_info ?? false,

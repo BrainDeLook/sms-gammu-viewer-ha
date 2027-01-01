@@ -1,7 +1,13 @@
-// The standard HA options flow owns defaults, validation and persistence.
+import {systemTools} from "./system_tools.mjs";
+import { modemTools } from "./modem_tools.mjs";
+import { editWallpaper } from "./wallpaper.mjs";
+
+// Standard HA options use the options flow. Wallpapers live in the SMS database.
 const FLOW = "config/config_entries/options/flow";
 const ICONS = {
   sms: "message-badge-outline", interface: "view-dashboard-outline",
+  wallpaper: "image-outline", balance:"cash", logos:"image-multiple-outline",
+  monitor:"access-point-network", storage:"database-clock-outline", spam:"shield-off-outline", transfer:"file-swap-outline",
   connection: "access-point", calls: "phone-outline",
   call_entities: "gate", advanced: "tune",
 };
@@ -110,7 +116,11 @@ class SmsSettings extends HTMLElement {
     }
     this.labels = labels;
     for (const [id, icon] of Object.entries(ICONS)) {
-      const button = element("button", labels.options.step.init.menu_options[id]);
+      const title = {wallpaper:this.t("Фон чатов","Chat background"), balance:this.t("Баланс и USSD","Balance & USSD"),
+        monitor:this.t("Связь и входящие","Network and incoming calls"),storage:this.t("Хранение и копии","Storage and backups"),
+        spam:this.t("Спам","Spam"),transfer:this.t("Импорт и экспорт","Import and export"),
+        logos:this.t("База логотипов","Logo database")};
+      const button = element("button", title[id] || labels.options.step.init.menu_options[id]);
       const glyph = element("ha-icon");
       glyph.setAttribute("icon", "mdi:" + icon);
       button.prepend(glyph);
@@ -134,6 +144,22 @@ class SmsSettings extends HTMLElement {
     this.shadowRoot.querySelector("[aria-current]")?.removeAttribute("aria-current");
     this.shadowRoot.getElementById(id).setAttribute("aria-current", "page");
     this.card.hidden = false;
+    if (["monitor","storage","spam","transfer"].includes(id)) return systemTools(this,id);
+    if (id === "balance" || id === "logos") {
+      return modemTools(this.card,id,(path,data)=>this.ha.callApi(data?"POST":"GET","sms_gammu_viewer/"+path,data),
+        this.ha.language.startsWith("ru"),changed=>{this.dirty=changed;});
+    }
+    if (id === "wallpaper") {
+      return editWallpaper(this.card, {
+        ru: this.ha.language.startsWith("ru"),
+        api: value => value === undefined
+          ? this.ha.callApi("GET", "sms_gammu_viewer/wallpaper")
+          : this.ha.callApi("POST", "sms_gammu_viewer/wallpaper", {value}),
+        dirty: changed => { this.dirty = changed; },
+        cancel: () => matchMedia("(max-width:740px)").matches
+          ? this.shadowRoot.querySelector("header button").click() : this.open("sms"),
+      });
+    }
     this.card.textContent = this.t("Загрузка…", "Loading…");
     return this.progress({next_step_id:id}, saved);
   }

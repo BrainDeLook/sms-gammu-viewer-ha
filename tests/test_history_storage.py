@@ -1,5 +1,6 @@
 """Bounded history reads, private diagnostics and transactional database transfers."""
 import ast
+from contextlib import closing
 import asyncio
 import importlib.util
 import io
@@ -24,6 +25,105 @@ class HistoryStorageTests(unittest.IsolatedAsyncioTestCase):
         self.store = module.SmsStore(self.directory / "live.db")
         self.store.init()
         self.backup = self.directory / "snapshot.db"
+
+    def test_conversations(self):
+        s=self.store
+        day="2026-03-01"
+        first=s.add("123","Ссылка https://example.org",day+"T20:01:00")
+        s.add("124","другое",day+"T20:02:00")
+        self.assertEqual(s.search("ссылКА",day,0)["messages"][0]["id"],first)
+        self.assertEqual(s.calendar("123"),{day:first})
+        self.assertEqual(s.links_page("123",first+1)[0]["id"],first)
+        self.assertEqual(len(s.get_contacts(-1,["124"])),1)
+        s.bulk("archive",["123","124"],None)
+        self.assertTrue(all(c["is_archived"] for c in s.get_contacts()))
+        s.bulk("unarchive",["123"],None)
+        s.set_chat_folders([{"name":"Demo","id":"a","numbers":[]}])
+        s.bulk("folder",["123","124","123"],"a")
+        self.assertEqual(s.get_chat_folders()[0]["numbers"],["123","124"])
+        s.block("124",True)
+        self.assertEqual(s.spam()[0]["total"],1)
+        self.assertEqual(s.latest_message()["number"],"123")
+        self.assertEqual(s.unread_count(),1)
+        self.assertEqual(len(s.get_contacts()),1)
+        self.assertFalse(s.search("другое","",0)["messages"])
+        self.assertFalse(s.search("124","",0)["contacts"])
+        s.block("124",False)
+        self.assertEqual(len(s.get_contacts()),2)
+        s.bulk("delete",["124"],None)
+        self.assertEqual(s.get_message_count(),1)
+
+    def test_maintenance(self):
+        s=self.store
+        ids=[s.add("123",str(i),f"2020-03-01T22:00:0{i}") for i in range(4)]
+        s.pin_message(ids[0])
+        s.star_message(ids[1])
+        for i in ids[:3]:
+            s.mark_read(i)
+        with s._conn() as db:
+            db.execute("UPDATE messages SET received='2020-03-01T22:00:00'")
+        opts=dict(retention=0,keep_unread=True,keep_pinned=True,keep_starred=True)
+        self.assertIsNone(s.expiry_limit(opts))
+        opts["retention"]=30
+        limit=s.expiry_limit(opts)
+        self.assertEqual(s.maintain(opts,limit),1)
+        self.assertEqual([r["id"] for r in s.get_by_number("123")],[ids[0],ids[1],ids[3]])
+
+    def test_transfers_and_call_update(self):
+        spec=importlib.util.spec_from_file_location("transfers",ROOT/"transfers.py")
+        t=importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(t)
+        s=self.store
+        data={"number":"+123","name":"Фамилия, Имя","notes":"длинное поле "*10}
+        rows=t.parse_vcard(t.vcard([data]).decode())
+        self.assertEqual(s.import_contacts(rows),1)
+        self.assertEqual(s.import_contacts(rows),0)
+        self.assertEqual(s.get_contact("+123")["notes"],data["notes"])
+        self.assertEqual(s.search("фамилия","",0)["contacts"][0]["number"],"+123")
+        s.add("+123","=1<script>alert(1)</script>","2026-03-01T22:00:00")
+        self.assertNotIn(b"<script>",t.transcript(s.get_all(),"html"))
+        self.assertIn(b"'=1",t.transcript(s.get_all(),"csv"))
+        row=s.add_call("","ringing")
+        s.finish_call(row,"+123","missed")
+        call,=s.get_call_history()
+        self.assertEqual((call["reason"],call["contact_name"]),("missed",data["name"]))
+
+    def test_queue_recovery_and_retry(self):
+        s = self.store
+        job = s.start_send("123", "test", 0)
+        s.defer_send(job["id"], 50)
+        self.assertIsNone(s.claim_scheduled(49))
+        retry = s.claim_scheduled(50)
+        self.assertEqual(retry["operation"], job["operation"])
+        self.assertEqual(retry["attempts"], 1)
+        s.recover_scheduled()
+        self.assertIsNone(s.claim_scheduled(60))
+        self.assertEqual(s.scheduled()[0]["state"], "unknown")
+        self.assertTrue(s.retry_send(job["id"], 80))
+        self.assertNotEqual(s.claim_scheduled(80)["operation"], job["operation"])
+
+    def test_restore_pre_queue_snapshot(self):
+        s = self.store
+        s.start_send("123", "test", 0)
+        s.snapshot(self.backup)
+        s.recover_scheduled()
+        with closing(sqlite3.connect(self.backup)) as db, db:
+            db.execute("ALTER TABLE scheduled_sms DROP COLUMN operation")
+            db.execute("ALTER TABLE scheduled_sms DROP COLUMN attempts")
+        s.restore_snapshot(self.backup)
+        self.assertEqual(s.scheduled()[0]["state"], "restored")
+        self.assertIsNone(s.claim_scheduled(10))
+
+    def test_balance_rules(self):
+        tree = ast.parse((ROOT / "ussd.py").read_text("utf8"))
+        tree.body = [node for node in tree.body if getattr(node, "name", "") == "amount"]
+        ns = {"re": __import__("re"), "HomeAssistantError": ValueError}
+        exec(compile(tree, "ussd.py", "exec"), ns)
+        parse = ns["amount"]
+        self.assertEqual(parse("Остаток 15 ГБ. Баланс −1 024,31 руб.", "RUB", ""), -1024.31)
+        self.assertEqual(parse("2026. Остаток: 12.41", "USD", "Остаток"), 12.41)
+        with self.assertRaises(ValueError):
+            parse("Осталось 344 МБ до 31.12", "RUB", "")
 
     def test_long_history(self):
         s = self.store
@@ -122,6 +222,41 @@ class HistoryStorageTests(unittest.IsolatedAsyncioTestCase):
             code = await scope["_database_transfer"](SimpleNamespace(_error=lambda msg,code:code),
                 {"hass_user":SimpleNamespace(is_admin=False)}, None, action)
             self.assertEqual(code,403)
+
+    async def test_wallpaper_scope_and_validation(self):
+        import base64
+        import re
+        from unittest.mock import AsyncMock
+        from aiohttp import web
+
+        path = ROOT / "__init__.py"
+        method = next(n for n in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+                      if getattr(n, "name", "") == "_wallpaper")
+        scope = dict(web=web, SmsStore=module.SmsStore, KEY_HASS_USER="user", re=re, base64=base64)
+        exec(compile(ast.Module(body=[method], type_ignores=[]), str(path), "exec"), scope)
+        view = SimpleNamespace(hass=SimpleNamespace(async_add_executor_job=asyncio.to_thread),
+                               _json=web.json_response, _error=lambda msg, code: web.Response(status=code))
+
+        class Request(dict):
+            pass
+
+        async def call(number=None, value=None, user="alice"):
+            req = Request(user=SimpleNamespace(id=user, is_admin=user == "admin"))
+            req.query = {} if number is None else {"number": number}
+            req.method = "GET" if value is None else "POST"
+            req.json = AsyncMock(return_value={"value": value})
+            return await scope["_wallpaper"](view, req, self.store)
+
+        self.assertEqual((await call(value="forest")).status, 403)
+        self.assertEqual((await call(value="forest", user="admin")).status, 200)
+        self.assertEqual((await call("123", "#112233")).status, 200)
+        self.assertEqual(json.loads((await call("123")).text)["value"], "#112233")
+        self.assertEqual(json.loads((await call("123", user="bob")).text)["default"], "forest")
+        self.assertEqual(json.loads((await call("124")).text)["default"], "forest")
+        for value in ("url(http://example.com)", "data:image/jpeg;base64,abc", ["theme"], "x"*400001):
+            self.assertEqual((await call("123", value)).status, 400)
+        self.assertEqual((await call("123", "inherit")).status, 200)
+        self.assertEqual(json.loads((await call("123")).text)["default"], "forest")
 
     async def test_streamed_backup_restore_http(self):
         try:

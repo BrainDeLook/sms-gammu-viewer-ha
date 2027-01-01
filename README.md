@@ -31,7 +31,7 @@ After installation, an **SMS** tab appears in the sidebar. Messages are stored i
 - 📌 **Pinned messages** — pin one or more messages, jump between pins, or open the pinned-only view
 - 🗂️ **Chat folders** — custom folders plus automatic People/Brands folders
 - 🏷️ **[Brand logos](#brand-logos)** — a built-in Trace Logos catalog with monthly updates
-- 👆 **Long press** (mobile) / **right click** (desktop) — copy, pin, delete and manage folders
+- 👆 **Right-click** to open the chat menu on desktop or **long press** to select a chat on mobile. Both gestures open the message menu inside a conversation.
 - 👈 **Swipe actions** (mobile) — swipe left: mute/delete, swipe right: mark read/pin
 - 📞 **Outgoing voice calls** via AT interface
 - 📖 **Contact profiles** — name, photo, label, email, company, birthday, notes and custom social/contact methods
@@ -41,6 +41,16 @@ After installation, an **SMS** tab appears in the sidebar. Messages are stored i
 - 🔔 **Push notifications** on new SMS with tap-to-open (iOS & Android)
 - 🃏 **Lovelace card** — compact widget for your dashboard
 - 🌍 **English / Russian** UI
+
+### What’s new in 4.0.0
+
+- Use the magnifier or Enter to search across contacts, messages and dates. Open a profile to browse links, jump to a day or export HTML and CSV. Forwarding one or more messages prepares an editable draft. Sending still requires confirmation and normal SMS charges apply.
+- Long press a chat on mobile. On desktop, right-click a chat and choose **Select chats** or left-click its avatar. Tap rows to toggle them. Desktop shortcuts include Ctrl/⌘ + click, Shift + click for a range, and Esc to exit. Select all applies to the current folder and filter. Use the bottom bar to archive, unarchive, move to a folder or delete with confirmation. Choose … for single-chat actions. Automatic rules remain in effect. Admins can block a sender from the profile. The Spam list lives in integration settings only. Exact sender matching hides existing history and suppresses new SMS events and notifications. Backups and full exports still contain these messages.
+- Use Import and export for UTF-8 vCard phone numbers (up to 1 MB, existing numbers skipped). All exports contain unencrypted personal data.
+- Storage and backups supports daily, weekly or 30-day local snapshots at a configured HA hour. Download copies from `.storage/sms_gammu_viewer_backups` to separate storage for disk failure protection. Restoring replaces the database and requires manual review of queued messages.
+- SQLite maintenance runs daily. Retention uses the time messages were stored. Zero means forever. Scheduled backups and expiration are off by default. Expiration requires a verified snapshot and can preserve unread, starred and pinned messages.
+- Network and incoming calls offers outage and recovery alerts to SMS notification targets. Separate entities track the gateway, modem, network registration and last outage. Optional incoming detection requires SMS Modem Gateway 0.2.0 and a compatible modem. The phone button opens the log. The `sms_gammu_viewer_incoming_call` event includes `number`, `call` and `reason` (ringing, incoming, missed). No audio transport.
+- The Lovelace card accepts `layout` values `standard`, `compact`, `expanded`, `latest` and `modem`. The open panel requests changed rows and reloads a snapshot if the event journal has a gap.
 
 ## Requirements
 
@@ -106,13 +116,28 @@ On older Home Assistant versions, find **SMS Gammu Viewer** in the default **HAC
 - **Change language** — tap the 🌐 icon in the header
 - **View modem status** — tap the 📱 icon in the header
 
+### Chat backgrounds
+
+- **For all chats**, open the SMS Gammu Viewer settings page → **Chat background**. Administrators can set the default or choose **HA theme** to restore the Home Assistant background.
+- **For one chat**, tap the sender's name in the chat header → **Chat background**. Your choice follows your HA account across devices. You can leave the sender out of your contacts. Choose **Default** to follow the shared setting again.
+
+Pick a preset, color or photo, preview it with sample messages and tap **Save**. Your browser resizes photos before uploading them to Home Assistant. Backgrounds are stored in the SMS database and included in its backups.
+
 ### Brand logos
 
 To show or hide logos, open the integration settings → **Interface** → **Use organization logos for sender avatars**. The integration includes the catalog and SVG files, so Home Assistant can display them without connecting to GitHub or the Trace Logos website.
 
 Starting with version 3.27.0, [Sync Trace Logos](https://github.com/BrainDeLook/sms-gammu-viewer-ha/actions/workflows/sync-trace-logos.yml) reads the catalog and SVGs directly from the [Trace Logos repository](https://github.com/arturablyazov5-glitch/trace-logos). On the first day of each month, GitHub Actions compares Git file hashes and downloads only new or changed SVGs, including updates under existing filenames. It verifies the hash and validates the contents of each download before including it.
 
-When the catalog changes, GitHub Actions publishes a new stable release. Update SMS Gammu Viewer through HACS to get the latest logos.
+The **SMS Brand Logos** update entity checks GitHub daily, independently of HACS releases. Use **Logo database** in settings to check, install or restore the bundled copy. Automatic installation is off by default. Downloads reuse unchanged assets and verify SHA-256 before switching catalogs. The chat list fetches only matching entries.
+
+### Gateway, balance and outbox
+
+- SMS Modem Gateway 0.2.0 advertises itself through Supervisor. Confirm its address and port and enter credentials during setup. Existing connections are preserved.
+- Open modem details → **USSD** as an administrator to send commands, reply to menus and see up to 20 recent replies until restart. The HA action `sms_gammu_viewer.ussd` accepts `code` and an optional `session` returned by a menu. Support depends on modem and carrier. Charges may apply.
+- In **Balance & USSD**, configure a verified code, currency, threshold, favorites and optional text preceding the amount. Polling is off by default (1–168 hours). HA provides the balance, last successful check, low balance flag and refresh button. On error the last reading is marked `stale`.
+- If the gateway is offline before submission, the persistent outbox retries with backoff from 15 seconds to 15 minutes. After 12 failures, an uncertain result or a database restore, verify delivery before retrying manually.
+- Modem details offers an optional local cache of contacts and up to 100 loaded messages per chat, scoped to the current user and browser. Avoid enabling it on shared devices. Disabling clears the cache.
 
 ---
 

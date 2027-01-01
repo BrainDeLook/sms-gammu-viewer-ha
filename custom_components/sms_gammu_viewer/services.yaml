@@ -33,3 +33,18 @@ call:
 hangup:
   name: Hang up
   description: Force-ends the current call.
+
+
+ussd:
+  name: USSD
+  description: Send a USSD command or reply to a menu. Operator charges may apply.
+  fields:
+    code:
+      name: Code
+      required: true
+      selector:
+        text:
+    session:
+      name: Session from previous response
+      selector:
+        text:

@@ -67,7 +67,7 @@ from .const import (
     PANEL_TITLE,
     PANEL_URL,
 )
-from .gateway import GatewayClient
+from .gateway import GatewayClient, GatewayOffline
 from .raw_sms_pipeline import assemble_raw_parts, parse_raw_gateway_parts
 from .sms_pipeline import (
     LogicalSms,
@@ -77,6 +77,9 @@ from .sms_pipeline import (
     snapshots_equal,
 )
 from .store import SmsStore
+from .ussd import Ussd, UssdError
+from .operations import Operations
+from .logo_updates import LogoCatalog, LogoFile
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -146,6 +149,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     client = GatewayClient(hass, entry.data)
     coordinator = SmsCoordinator(hass, entry, store, client)
+    from homeassistant.helpers.event import async_track_time_interval
+    coordinator.ops = Operations(coordinator)
+    await coordinator.ops.load()
+    entry.async_on_unload(async_track_time_interval(hass, coordinator.ops.poll_calls, timedelta(seconds=3)))
+    entry.async_on_unload(async_track_time_interval(hass, coordinator.ops.tick, timedelta(minutes=5)))
+    coordinator.logos = LogoCatalog(coordinator)
+    await coordinator.logos.load()
+    coordinator.ussd = Ussd(coordinator)
+    await coordinator.ussd.load()
+    entry.async_on_unload(hass.bus.async_listen(EVENT_SMS_RECEIVED, coordinator.ussd.receive_sms))
+    entry.async_on_unload(async_track_time_interval(hass, coordinator.ussd.tick, timedelta(minutes=1)))
     hass.data[DOMAIN][entry.entry_id] = coordinator
 
     is_first = len(hass.data[DOMAIN]) == 1
@@ -176,8 +190,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     hass.http.register_view(SmsApiView(hass))
     hass.http.register_view(BrandAssetView(hass))
+    hass.http.register_view(LogoFile(hass))
     await coordinator.start()
-    await hass.config_entries.async_forward_entry_setups(entry, ["sensor", "cover", "button"])
+    await hass.config_entries.async_forward_entry_setups(entry, ["sensor", "cover", "button", "binary_sensor", "update"])
     entry.async_on_unload(entry.add_update_listener(_options_updated))
 
     # Ответ на SMS прямо из мобильного уведомления: companion-приложение
@@ -237,6 +252,16 @@ async def _register_services(hass: HomeAssistant) -> None:
             raise ServiceValidationError("Интеграция SMS Gammu Viewer не настроена")
         return next(iter(entries.values()))
 
+    from homeassistant.core import SupportsResponse
+    from homeassistant.helpers.service import async_register_admin_service
+
+    async def _handle_ussd(call):
+        return await _get_coord().ussd.run(call.data["code"], call.data.get("session"))
+
+    async_register_admin_service(hass, DOMAIN, "ussd", _handle_ussd,
+        schema=vol.Schema({vol.Required("code"): cv.string, vol.Optional("session"):cv.string}),
+        supports_response=SupportsResponse.OPTIONAL)
+
     async def _handle_send_sms(call) -> None:
         number = call.data.get("number", "").strip()
         message = call.data.get("message", "").strip()
@@ -249,7 +274,7 @@ async def _register_services(hass: HomeAssistant) -> None:
         ok = await coord.send_sms(number, message)
         if not ok:
             raise HomeAssistantError(f"Не удалось отправить SMS на {number}")
-        _LOGGER.info("SMS sent to %s via send_sms service", number)
+        _LOGGER.info("SMS %s via send_sms service", "queued" if ok == "queued" else "sent")
 
     async def _handle_call(call) -> None:
         number = call.data.get("number", "").strip()
@@ -344,7 +369,7 @@ async def _options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    await hass.config_entries.async_unload_platforms(entry, ["sensor", "cover", "button"])
+    await hass.config_entries.async_unload_platforms(entry, ["sensor", "cover", "button", "binary_sensor", "update"])
     coord = hass.data[DOMAIN].pop(entry.entry_id, None)
     if coord:
         await coord.stop()
@@ -711,9 +736,11 @@ class SmsCoordinator:
         self._task: asyncio.Task | None = None
         self._queue_task: asyncio.Task | None = None
         self._queue_changed = asyncio.Event()
+        self._send_lock = asyncio.Lock()
         self._status_task: asyncio.Task | None = None
         self.collecting = False
         self._error_streak = 0
+        self.epoch = str(time.time_ns())
         self._last_event_id = 0
         self._events: list[dict] = []  # Recent panel changes for catch-up after reconnect
         self._last_reset_at: float = 0.0
@@ -788,9 +815,16 @@ class SmsCoordinator:
             return None
         png_id, png_path = self._sender_brand_png_path(number)
         try:
-            source = await self.hass.async_add_executor_job(
-                _bundled_png_source, local_file, png_path, force
-            )
+            digest = selected.get("localUrl","").rsplit("/",1)[-1]
+            active = self.logos.files.get(digest)
+            if active:
+                png_id = _brand_asset_id(number + "|" + digest)
+                png_path = _brand_asset_dir(self.hass) / png_id
+                source = (active, force or not await self.hass.async_add_executor_job(png_path.is_file))
+            else:
+                source = await self.hass.async_add_executor_job(
+                    _bundled_png_source, local_file, png_path, force
+                )
             if source is None:
                 return None
             local_path, needs_refresh = source
@@ -935,15 +969,7 @@ class SmsCoordinator:
                 ).strip()
             except Exception as error:
                 _LOGGER.debug("Could not load manual brand logo override: %s", error)
-        catalog_path = _bundled_brand_catalog()
-        if not await self.hass.async_add_executor_job(catalog_path.is_file):
-            catalog_path = Path(self.hass.config.config_dir) / ".storage" / "sms_gammu_viewer_brand_catalog.json"
-        try:
-            payload = json.loads(await self.hass.async_add_executor_job(catalog_path.read_text, "utf-8"))
-            logos = [item for item in payload.get("logos", []) if isinstance(item, dict) and not item.get("comingSoon")]
-        except Exception:
-            logos = []
-
+        logos = self.logos.logos
         selected = next((item for item in logos if source and source in (item.get("svgUrl"), item.get("pngUrl"))), None)
         if selected is None and self.entry.data.get(CONF_USE_BRAND_LOGOS, DEFAULT_USE_BRAND_LOGOS):
             value = str((contact or {}).get("name") or number).strip()
@@ -1086,11 +1112,12 @@ class SmsCoordinator:
                 if job["state"] == "sending":
                     ok = False
                     try:
-                        ok = await self.send_sms(job["number"], job["text"])
+                        ok = await self.send_sms(job["number"], job["text"], job)
                     except Exception:
                         _LOGGER.exception("Gateway did not confirm scheduled SMS %s", job["id"])
                     finally:
-                        await run(self.store.finish_scheduled, job["id"], ok)
+                        if ok != "queued":
+                            await run(self.store.finish_scheduled, job["id"], ok)
                 self.push_event("queue_changed", {})
             except Exception:
                 _LOGGER.exception("Scheduled SMS processing failed")
@@ -1161,18 +1188,40 @@ class SmsCoordinator:
                     CONF_USE_BRAND_LOGOS, DEFAULT_USE_BRAND_LOGOS
                 ),
             }
+            await self.ops.observe(self._status_cache["signal"], self._status_cache["network"])
             _LOGGER.debug("Status cache refreshed")
         except Exception as e:
             _LOGGER.debug("Status cache refresh failed: %s", e)
 
-    async def send_sms(self, number: str, text: str) -> bool:
+    async def send_sms(self, number: str, text: str, job=None):
+        run = self.hass.async_add_executor_job
+        async with self._send_lock:
+            immediate = job is None
+            if immediate:
+                job = await run(self.store.start_send, number, text, int(time.time()))
+            outcome = False
+            try:
+                outcome = await self._deliver(number, text, job["operation"])
+            except GatewayOffline:
+                delay = min(900, 15 * 2 ** min(job["attempts"], 6))
+                await run(self.store.defer_send, job["id"], int(time.time()) + delay)
+                self._queue_changed.set()
+                outcome = "queued"
+            finally:
+                if immediate:
+                    if outcome != "queued":
+                        await run(self.store.finish_scheduled, job["id"], outcome)
+                    self.push_event("queue_changed", {})
+            return outcome
+
+    async def _deliver(self, number, text, operation) -> bool:
         """Отправляет SMS и, при успехе, сохраняет исходящее в историю чата,
         шлёт событие new_message фронтенду и sms_sent в шину HA.
         Используется сервисом send_sms, API панели и ответом из уведомления.
         """
         self.send_in_progress = True
         try:
-            ok = await self.client.send_sms(number, text)
+            ok = await self.client.send_sms(number, text, operation)
         finally:
             self.send_in_progress = False
         if not ok:
@@ -1476,6 +1525,9 @@ class SmsCoordinator:
             if stored:
                 _LOGGER.debug("Ignoring already stored SMS from %s at %s", number, date)
             return stored
+        if await self.hass.async_add_executor_job(self.store.is_blocked, number):
+            self.push_event("spam_changed", {})
+            return True
         self.push_event("new_message", {
             "id": msg_id, "number": number,
             "text": text, "date": date, "is_read": 0
@@ -1748,12 +1800,75 @@ class SmsApiView(HomeAssistantView):
             finally:
                 await run(folder.cleanup)
 
+    async def _wallpaper(self, request: web.Request, store: SmsStore) -> web.Response:
+        user = request[KEY_HASS_USER]
+        number = request.query.get("number")
+        if number is not None and not 1 <= len(number) <= 128:
+            return self._error("Invalid sender", 400)
+        default = "wallpaper:default"
+        key = f"wallpaper:{user.id}:{number}" if number else default
+        run = self.hass.async_add_executor_job
+        if request.method == "POST":
+            if not number and not user.is_admin:
+                return self._error("Administrator required", 403)
+            try:
+                payload = await request.json()
+            except ValueError:
+                return self._error("Invalid JSON", 400)
+            value = payload.get("value") if isinstance(payload, dict) else None
+            if not isinstance(value, str) or len(value) > 400_000:
+                return self._error("Invalid wallpaper", 400)
+            if value.startswith("data:image/jpeg;base64,"):
+                try:
+                    image = base64.b64decode(value.split(",", 1)[1], validate=True)
+                except ValueError:
+                    return self._error("Invalid image", 400)
+                if not image.startswith(b"\xff\xd8\xff") or not image.endswith(b"\xff\xd9"):
+                    return self._error("Invalid JPEG", 400)
+            elif value not in ("theme", "lagoon", "dusk", "forest", "sand", "iris", "dots") and not (
+                number and value == "inherit"
+            ) and not re.fullmatch(r"#[a-fA-F0-9]{6}", value):
+                return self._error("Invalid wallpaper", 400)
+            await run(store.set_setting, key, value)
+            return self._json({"ok": True})
+
+        value = await run(store.get_setting, key) or ("inherit" if number else "theme")
+        shared = None
+        if number and (value == "inherit" or "preview" in request.query):
+            shared = await run(store.get_setting, default) or "theme"
+        return web.json_response({"value": value, "default": shared},
+                                 headers={"Cache-Control": "no-store"})
+
     async def get(self, request: web.Request, action: str) -> web.Response:
         coord = self._coord()
         if not coord:
             return self._error("Not configured", 503)
         store = coord.store
 
+        if action in ("system", "spam", "saved_backup"):
+            if not request[KEY_HASS_USER].is_admin:
+                return self._error("Administrator required", 403)
+            ops = coord.ops
+            run = self.hass.async_add_executor_job
+            if action == "system":
+                return self._json(dict(options=ops.options, status=ops.status, calls=ops.call_status,
+                                       backups=await run(ops.backups), removed=ops.state.get("removed", 0)))
+            if action == "spam":
+                return self._json(await run(store.spam))
+            name = request.query.get("name")
+            if name not in await run(ops.backups):
+                return self._error("Backup not found", 404)
+            return web.FileResponse(ops.directory / name, headers={
+                "Content-Disposition": 'attachment; filename="sms-gammu-viewer.db"', "Cache-Control":"no-store"})
+
+        if action == "wallpaper":
+            return await self._wallpaper(request, store)
+
+        if action == "ussd":
+            if not request[KEY_HASS_USER].is_admin:
+                return self._error("Administrator required", 403)
+            u = coord.ussd
+            return self._json(dict(options=u.options, reading=u.reading, history=u.history))
         if action in ("backup", "backup_previous"):
             return await self._database_transfer(request, coord, action)
 
@@ -1813,6 +1928,11 @@ class SmsApiView(HomeAssistantView):
             from urllib.parse import unquote as _uq
             number = _uq(action[len("messages/"):])
             view = request.query.get("view")
+            if await self.hass.async_add_executor_job(store.is_blocked, number):
+                if view != "spam" or not request[KEY_HASS_USER].is_admin:
+                    return self._json([])
+            if view == "spam":
+                return self._json(await self.hass.async_add_executor_job(store.get_by_number,number))
             if view in ("index", "preview"):
                 return self._json(await self.hass.async_add_executor_job(
                     store.history_index, number, view == "preview"
@@ -1892,81 +2012,10 @@ class SmsApiView(HomeAssistantView):
             })
 
         if action == "brand_catalog":
-            global _BRAND_CATALOG_CACHE, _BRAND_CATALOG_CACHE_TS
-            now = asyncio.get_running_loop().time()
-            if (
-                _BRAND_CATALOG_CACHE
-                and now - _BRAND_CATALOG_CACHE_TS < _BRAND_CATALOG_CACHE_TTL
-            ):
-                return self._json(_signed_brand_catalog(self.hass, _BRAND_CATALOG_CACHE))
-            bundled_path = _bundled_brand_catalog()
-            if await self.hass.async_add_executor_job(bundled_path.is_file):
-                try:
-                    bundled = json.loads(await self.hass.async_add_executor_job(bundled_path.read_text, "utf-8"))
-                    _BRAND_CATALOG_CACHE = {"updated": bundled.get("updated", ""), "logos": bundled.get("logos", [])}
-                    _BRAND_CATALOG_CACHE_TS = now
-                    return self._json(_signed_brand_catalog(self.hass, _BRAND_CATALOG_CACHE))
-                except Exception as err:
-                    _LOGGER.warning("Bundled Trace Logo catalog unavailable: %s", err)
-            try:
-                catalog_path = Path(self.hass.config.config_dir) / ".storage" / "sms_gammu_viewer_brand_catalog.json"
-                catalog_fresh = await self.hass.async_add_executor_job(
-                    lambda: catalog_path.is_file() and (
-                        time.time() - catalog_path.stat().st_mtime < _BRAND_CATALOG_CACHE_TTL
-                    )
-                )
-                if catalog_fresh:
-                    payload = json.loads(await self.hass.async_add_executor_job(catalog_path.read_text, "utf-8"))
-                    _LOGGER.debug("Loaded persistent Trace Logo catalog from HA storage")
-                else:
-                    timeout = aiohttp.ClientTimeout(total=15)
-                    async with aiohttp.ClientSession(timeout=timeout) as session:
-                        async with session.get(
-                            BRAND_CATALOG_URL,
-                            headers={"Accept": "application/json"},
-                        ) as response:
-                            response.raise_for_status()
-                            payload = await response.json()
-                logos = [
-                    item for item in payload.get("logos", [])
-                    if isinstance(item, dict)
-                    and not item.get("comingSoon")
-                    and (item.get("svgUrl") or item.get("pngUrl"))
-                ]
-                logos = await self.hass.async_add_executor_job(
-                    _catalog_local_assets, self.hass, logos
-                )
-                _BRAND_CATALOG_CACHE = {
-                    "updated": payload.get("updated", ""),
-                    "logos": logos,
-                }
-                _BRAND_CATALOG_CACHE_TS = now
-                if not catalog_fresh:
-                    await self.hass.async_add_executor_job(
-                        partial(catalog_path.parent.mkdir, parents=True, exist_ok=True)
-                    )
-                    await self.hass.async_add_executor_job(
-                        catalog_path.write_text,
-                        json.dumps(payload, ensure_ascii=False),
-                        "utf-8",
-                    )
-                _LOGGER.info("Trace Logo catalog loaded: %d logos", len(logos))
-                return self._json(_signed_brand_catalog(self.hass, _BRAND_CATALOG_CACHE))
-            except Exception as err:
-                _LOGGER.warning("Trace Logo catalog unavailable: %s", err)
-                # Сайт может быть временно недоступен. Не выбрасываем уже
-                # скачанный каталог: он нужен для отображения сохранённых
-                # логотипов и локальных asset-файлов после обновления.
-                try:
-                    fallback_path = Path(self.hass.config.config_dir) / ".storage" / "sms_gammu_viewer_brand_catalog.json"
-                    payload = json.loads(await self.hass.async_add_executor_job(fallback_path.read_text, "utf-8"))
-                    logos = [item for item in payload.get("logos", []) if isinstance(item, dict) and not item.get("comingSoon") and (item.get("svgUrl") or item.get("pngUrl"))]
-                    logos = await self.hass.async_add_executor_job(
-                        _catalog_local_assets, self.hass, logos
-                    )
-                    return self._json(_signed_brand_catalog(self.hass, {"updated": payload.get("updated", ""), "logos": logos, "stale": True}))
-                except Exception:
-                    return self._json({"updated": "", "logos": [], "stale": True})
+            return self._json({"logos":coord.logos.logos})
+
+        if action == "logo_update":
+            return self._json(coord.logos.status())
 
         if action == "brand_asset":
             asset_url = request.rel_url.query.get("url", "")
@@ -2032,11 +2081,32 @@ class SmsApiView(HomeAssistantView):
                 "events": events,
                 "last_id": coord._last_event_id,
                 "panel_push": True,
+                "epoch": coord.epoch,
             })
 
         if action.startswith("export/"):
+            from .transfers import transcript, vcard
             fmt = action[len("export/"):]
-            return await self._export(store, fmt)
+            run = self.hass.async_add_executor_job
+            number = request.query.get("number")
+            if not number and not request[KEY_HASS_USER].is_admin:
+                return self._error("Administrator required",403)
+            if fmt == "vcf" and not number:
+                body = await run(lambda: vcard(store.get_all_contacts()))
+                mime = "text/vcard"
+            elif fmt in ("csv","html"):
+                if number and await run(store.is_blocked,number):
+                    return self._error("Blocked",403)
+                body = await run(lambda: transcript(store.get_by_number(number) if number else
+                                                    list(reversed(store.get_all())),fmt))
+                mime = "text/csv" if fmt=="csv" else "text/html"
+            elif fmt == "json" and not number:
+                body = await run(lambda: json.dumps(store.get_all(),ensure_ascii=False,indent=2).encode())
+                mime = "application/json"
+            else:
+                return self._error("Unknown format",400)
+            return web.Response(body=body, content_type=mime, headers={"Cache-Control":"no-store",
+                "Content-Disposition": f'attachment; filename="sms_export.{fmt}"'})
 
         return self._error("Unknown action", 404)
 
@@ -2046,6 +2116,121 @@ class SmsApiView(HomeAssistantView):
             return self._error("Not configured", 503)
         store = coord.store
 
+        if action in ("system","snapshot","restore_saved","block","import_vcard","bulk","lookup","calendar","links","contact_changes"):
+            import voluptuous as vol
+            from .transfers import parse_vcard
+            if action not in ("lookup","calendar","links","bulk","contact_changes") and not request[KEY_HASS_USER].is_admin:
+                return self._error("Administrator required", 403)
+            ops = coord.ops
+            run = self.hass.async_add_executor_job
+            sender = vol.All(str, vol.Length(min=1,max=128))
+            try:
+                payload = await request.json()
+                if not isinstance(payload, dict):
+                    raise ValueError
+                if action == "system":
+                    await ops.configure(payload)
+                elif action == "snapshot":
+                    async with ops.lock:
+                        await run(ops.backup)
+                elif action == "restore_saved":
+                    name = payload.get("name")
+                    async with ops.lock, self._backup_lock:
+                        if payload.get("confirm") != "replace" or name not in await run(ops.backups):
+                            return self._error("Invalid restore request", 400)
+                        if coord.collecting or coord.send_in_progress or coord.call_in_progress:
+                            return self._error("Modem busy",409)
+                        await run(store.restore_snapshot, ops.directory / name)
+                        coord._queue_changed.set()
+                        coord._events.clear()
+                        coord.push_event("database_restored", {})
+                elif action == "block":
+                    number = sender(payload.get("number"))
+                    blocked = vol.Schema(bool)(payload.get("blocked"))
+                    await run(store.block,number,blocked)
+                    coord._events.clear()
+                    coord.push_event("database_restored", {})
+                elif action == "import_vcard":
+                    contents = vol.All(str,vol.Length(max=1_000_000))(payload.get("text"))
+                    rows = await run(parse_vcard,contents)
+                    count = await run(store.import_contacts,rows)
+                    coord.push_event("contact_saved", {})
+                    return self._json({"count":count,"skipped":len(rows)-count})
+                elif action == "bulk":
+                    mode = vol.In(("delete","archive","unarchive","folder"))(payload.get("mode"))
+                    numbers = vol.All([sender],vol.Length(min=1,max=1000))(payload.get("numbers"))
+                    if mode == "delete" and not request[KEY_HASS_USER].is_admin:
+                        if set(numbers).intersection(row["number"] for row in await run(store.spam)):
+                            return self._error("Blocked",403)
+                    await run(store.bulk,mode,numbers,payload.get("folder"),payload.get("source"))
+                    coord.push_event("database_restored", {})
+                elif action == "contact_changes":
+                    numbers = vol.All([sender],vol.Length(min=1,max=100))(payload.get("numbers"))
+                    return self._json(await run(store.get_contacts,-1,numbers))
+                elif action == "lookup":
+                    query = vol.All(str,vol.Length(max=300))(payload.get("query",""))
+                    day = vol.All(str,vol.Match(r"^(?:\d{4}-\d\d-\d\d)?\Z"))(payload.get("day",""))
+                    offset = vol.All(int,vol.Range(min=0,max=10000000))(payload.get("offset",0))
+                    return self._json(await run(store.search,query,day,offset))
+                else:
+                    number = sender(payload.get("number"))
+                    if await run(store.is_blocked,number):
+                        return self._error("Blocked",403)
+                    if action == "calendar":
+                        return self._json(await run(store.calendar,number))
+                    cursor = vol.All(int,vol.Range(min=1,max=2**63-1))(payload.get("cursor",2**63-1))
+                    return self._json(await run(store.links_page,number,cursor))
+                return self._json({"ok": True})
+            except (ValueError,vol.Invalid,sqlite3.DatabaseError,OverflowError):
+                return self._error("Invalid data or incompatible backup",400)
+
+        if action == "wallpaper":
+            return await self._wallpaper(request, store)
+
+        if action == "logo_update":
+            if not request[KEY_HASS_USER].is_admin:
+                return self._error("Administrator required",403)
+            payload = await request.json()
+            command = payload.get("action") if isinstance(payload,dict) else None
+            if command not in ("check","install","restore","enable","disable"):
+                return self._error("Invalid catalog action",400)
+            try:
+                return self._json(await coord.logos.manage(command))
+            except (ValueError, KeyError, OSError, aiohttp.ClientError) as err:
+                _LOGGER.warning("Logo update failed: %s", err)
+                return self._error("Logo update failed",502)
+        if action == "brand_match":
+            data = await request.json()
+            if not isinstance(data,dict):
+                return self._error("Invalid senders",400)
+            names, urls = data.get("names"),data.get("urls")
+            if any(not isinstance(items,list) or len(items)>1000 or
+                   any(not isinstance(x,str) or len(x)>1024 for x in items) for items in (names,urls)):
+                return self._error("Invalid senders",400)
+            return self._json(await self.hass.async_add_executor_job(coord.logos.match,names,urls))
+        if action in ("ussd", "balance", "ussd_settings"):
+            import voluptuous as vol
+            from homeassistant.exceptions import HomeAssistantError
+            if not request[KEY_HASS_USER].is_admin:
+                return self._error("Administrator required", 403)
+            try:
+                payload = await request.json()
+                if not isinstance(payload, dict):
+                    return self._error("Invalid request",400)
+                if action == "ussd_settings":
+                    await coord.ussd.configure(payload)
+                    return self._json({"ok":True})
+                if action == "balance":
+                    reply = await coord.ussd.run()
+                    return self._json(reply if reply.get("status") == "PendingSms" else coord.ussd.reading)
+                args = vol.Schema({vol.Required("code"): str, vol.Optional("session"): str})(payload)
+                return self._json(await coord.ussd.run(**args))
+            except (ValueError,vol.Invalid):
+                return self._error("Invalid USSD settings",400)
+            except UssdError as err:
+                return self._error(str(err), err.status)
+            except HomeAssistantError as err:
+                return self._error(str(err),503)
         if action == "restore":
             return await self._database_transfer(request, coord, action)
 
@@ -2058,6 +2243,8 @@ class SmsApiView(HomeAssistantView):
             if not isinstance(number, str) or not number or len(number) > 128:
                 return self._error("Invalid sender", 400)
             run = self.hass.async_add_executor_job
+            if await run(store.is_blocked, number):
+                return self._error("Blocked",403)
             if action == "history_search":
                 query = payload.get("query")
                 if not isinstance(query, str) or not 1 <= len(query) <= 512:
@@ -2068,7 +2255,7 @@ class SmsApiView(HomeAssistantView):
                 if type(last) is not int or not 0 < last < 2**63:
                     return self._error("Invalid last id", 400)
                 await run(store.read_through, number, last)
-                coord.push_event("contact_read", {"number": number})
+                coord.push_event("contact_read", {"number": number, "last": last})
                 return self._json({"ok": True})
             ids = payload.get("ids")
             if (not isinstance(ids, list) or not 1 <= len(ids) <= 96
@@ -2172,6 +2359,15 @@ class SmsApiView(HomeAssistantView):
             await self.hass.async_add_executor_job(store.set_chat_folders, normalized)
             return self._json(normalized)
 
+        if action == "retry_sms":
+            body = await request.json()
+            if not isinstance(body, dict) or type(body.get("id")) is not int:
+                return self._error("Invalid job", 400)
+            if not await self.hass.async_add_executor_job(store.retry_send, body["id"], int(time.time())):
+                return self._error("Job not available", 409)
+            coord._queue_changed.set()
+            coord.push_event("queue_changed", {})
+            return self._json({"ok":True})
         if action in {"schedule", "cancel_scheduled", "archive", "mute_for", "delete_selected"}:
             try:
                 body = await request.json()
@@ -2222,7 +2418,7 @@ class SmsApiView(HomeAssistantView):
                         or any(type(i) is not int or not 0 < i < 2**63 for i in ids)):
                     return self._error("Invalid message ids", 400)
                 count = await run(store.delete_selected, number, ids)
-                coord.push_event("message_deleted", {"number": number})
+                coord.push_event("message_deleted", {"number": number, "ids": ids if len(ids) <= 500 else None})
                 return self._json({"ok": True, "count": count})
             return self._json({"ok": True})
 
@@ -2260,6 +2456,7 @@ class SmsApiView(HomeAssistantView):
             if msg_id is None:
                 return self._error("Invalid message id", 400)
             await self.hass.async_add_executor_job(store.star_message, msg_id)
+            coord.push_event("message_changed", {"id": msg_id})
             return self._json({"ok": True})
 
         if action.startswith("unstar/"):
@@ -2267,6 +2464,7 @@ class SmsApiView(HomeAssistantView):
             if msg_id is None:
                 return self._error("Invalid message id", 400)
             await self.hass.async_add_executor_job(store.unstar_message, msg_id)
+            coord.push_event("message_changed", {"id": msg_id})
             return self._json({"ok": True})
 
         if action.startswith("pin_message/"):
@@ -2274,6 +2472,7 @@ class SmsApiView(HomeAssistantView):
             if msg_id is None:
                 return self._error("Invalid message id", 400)
             await self.hass.async_add_executor_job(store.pin_message, msg_id)
+            coord.push_event("message_changed", {"id": msg_id})
             return self._json({"ok": True})
 
         if action.startswith("unpin_message/"):
@@ -2281,18 +2480,21 @@ class SmsApiView(HomeAssistantView):
             if msg_id is None:
                 return self._error("Invalid message id", 400)
             await self.hass.async_add_executor_job(store.unpin_message, msg_id)
+            coord.push_event("message_changed", {"id": msg_id})
             return self._json({"ok": True})
 
         if action.startswith("pin/"):
             from urllib.parse import unquote as _uq
             number = _uq(action[len("pin/"):])
             await self.hass.async_add_executor_job(store.pin_number, number)
+            coord.push_event("contact_pinned", {"number":number})
             return self._json({"ok": True})
 
         if action.startswith("unpin/"):
             from urllib.parse import unquote as _uq
             number = _uq(action[len("unpin/"):])
             await self.hass.async_add_executor_job(store.unpin_number, number)
+            coord.push_event("contact_pinned", {"number":number})
             return self._json({"ok": True})
 
         if action.startswith("delete/"):
@@ -2331,7 +2533,7 @@ class SmsApiView(HomeAssistantView):
             if not number or not text:
                 return self._error("number and text required", 400)
             ok = await coord.send_sms(number, text)
-            return self._json({"ok": ok})
+            return self._json({"ok": bool(ok), "queued": ok == "queued", "unknown": not ok})
 
         if action.startswith("call/"):
             number = action[len("call/"):]
@@ -2562,33 +2764,6 @@ class SmsApiView(HomeAssistantView):
                 return self._error(str(e), 500)
 
         return self._error("Unknown action", 404)
-
-    async def _export(self, store: SmsStore, fmt: str) -> web.Response:
-        all_msgs = await self.hass.async_add_executor_job(store.get_all)
-
-        if fmt == "json":
-            text = json.dumps(all_msgs, ensure_ascii=False, indent=2, default=str)
-            return web.Response(
-                body=text.encode("utf-8"),
-                content_type="application/json",
-                headers={"Content-Disposition": "attachment; filename=sms_export.json"},
-            )
-
-        if fmt == "csv":
-            import csv, io
-            buf = io.StringIO()
-            writer = csv.writer(buf)
-            writer.writerow(["id", "number", "date", "received", "is_read", "text"])
-            for m in all_msgs:
-                writer.writerow([m.get("id"), m.get("number"), m.get("date"),
-                                  m.get("received"), m.get("is_read"), m.get("text")])
-            return web.Response(
-                body=buf.getvalue().encode("utf-8-sig"),
-                content_type="text/csv",
-                headers={"Content-Disposition": "attachment; filename=sms_export.csv"},
-            )
-
-        return self._error("Unknown format, use json or csv", 400)
 
     def _json(self, data) -> web.Response:
         return web.Response(

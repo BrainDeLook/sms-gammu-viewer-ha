@@ -10,7 +10,7 @@ import tempfile
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 _LOGGER = logging.getLogger(__name__)
@@ -113,6 +113,11 @@ class SmsStore:
             conn.execute("""CREATE TABLE IF NOT EXISTS scheduled_sms (
                 id INTEGER PRIMARY KEY AUTOINCREMENT, number TEXT NOT NULL, text TEXT NOT NULL,
                 due INTEGER NOT NULL, state TEXT NOT NULL DEFAULT 'pending')""")
+            columns = {row[1] for row in conn.execute("PRAGMA table_info(scheduled_sms)")}
+            if "operation" not in columns:
+                conn.execute("ALTER TABLE scheduled_sms ADD COLUMN operation TEXT")
+            if "attempts" not in columns:
+                conn.execute("ALTER TABLE scheduled_sms ADD COLUMN attempts INTEGER DEFAULT 0")
             conn.execute("CREATE INDEX IF NOT EXISTS scheduled_due ON scheduled_sms(state,due)")
             conn.execute("""CREATE TRIGGER IF NOT EXISTS cleanup_message AFTER DELETE ON messages BEGIN
                 DELETE FROM pinned_messages WHERE msg_id=OLD.id;
@@ -353,7 +358,7 @@ class SmsStore:
 
     def latest_message(self) -> dict:
         with self._conn() as conn:
-            row = conn.execute("SELECT number,text FROM messages ORDER BY date DESC,id DESC LIMIT 1").fetchone()
+            row = conn.execute("SELECT number,text FROM messages WHERE NOT EXISTS(SELECT 1 FROM settings WHERE key='blocked:'||messages.number AND value='1') ORDER BY date DESC,id DESC LIMIT 1").fetchone()
             return dict(row) if row else {}
 
     def get_all(self) -> list[dict[str, Any]]:
@@ -371,7 +376,7 @@ class SmsStore:
             ).fetchall()
         return [dict(r) for r in rows]
 
-    def get_contacts(self, limit: int = -1) -> list[dict[str, Any]]:
+    def get_contacts(self, limit: int = -1, numbers: list[str] | None = None) -> list[dict[str, Any]]:
         """Список уникальных номеров с последним SMS, непрочитанными, mute-статусом и именем из книги.
         
         unread считает только входящие непрочитанные (direction='in').
@@ -408,9 +413,11 @@ class SmsStore:
                     (SELECT 1 FROM pinned_numbers pn WHERE pn.number = m.number) as is_pinned
                 FROM messages m
                 LEFT JOIN phonebook pb ON pb.number = m.number
+                WHERE NOT EXISTS(SELECT 1 FROM settings WHERE key='blocked:'||m.number AND value='1')
+                  AND (? OR m.number IN (SELECT value FROM json_each(?)))
                 GROUP BY m.number
                 ORDER BY is_pinned DESC, last_activity DESC LIMIT ?
-            """, (limit,)).fetchall()
+            """, (numbers is None,json.dumps(numbers or []),limit)).fetchall()
         result = [dict(r) for r in rows]
         for r in result:
             r["is_archived"] = bool(r["is_archived"])
@@ -547,7 +554,7 @@ class SmsStore:
     def unread_count(self) -> int:
         with self._conn() as conn:
             row = conn.execute(
-                "SELECT COUNT(*) FROM messages WHERE is_read=0 AND direction='in'"
+                "SELECT COUNT(*) FROM messages WHERE is_read=0 AND direction='in' AND NOT EXISTS(SELECT 1 FROM settings WHERE key='blocked:'||messages.number AND value='1')"
             ).fetchone()
         return row[0] if row else 0
 
@@ -586,6 +593,11 @@ class SmsStore:
         except Exception as e:
             _LOGGER.error("SmsStore.add_call error: %s", e)
             return None
+
+    def finish_call(self, row, number, reason):
+        with self._conn() as db:
+            db.execute("UPDATE call_history SET reason=?,number=? WHERE id=? AND reason='ringing'",
+                       (reason, number, row))
 
     def get_call_history(self, limit: int = 30) -> list[dict[str, Any]]:
         """Последние звонки, новые сверху, с именем из телефонной книги."""
@@ -864,6 +876,23 @@ class SmsStore:
             return conn.execute("INSERT INTO scheduled_sms(number,text,due) VALUES(?,?,?)",
                                 (number, text, due)).lastrowid
 
+    def start_send(self, number, text, now):
+        with self._conn() as conn:
+            return dict(conn.execute("""INSERT INTO scheduled_sms(number,text,due,state,operation)
+                VALUES(?,?,?,'sending',lower(hex(randomblob(16)))) RETURNING *""",
+                (number, text, now)).fetchone())
+
+    def retry_send(self, job_id, now):
+        with self._conn() as conn:
+            return bool(conn.execute("""UPDATE scheduled_sms SET state='pending', due=?, attempts=0,
+                operation=lower(hex(randomblob(16))) WHERE id=? AND state IN ('unknown','failed','missed','restored')""",
+                (now, job_id)).rowcount)
+
+    def defer_send(self, job_id, due):
+        with self._conn() as conn:
+            conn.execute("""UPDATE scheduled_sms SET state=CASE WHEN attempts>=11 THEN 'failed' ELSE 'pending' END,
+                attempts=attempts+1, due=? WHERE id=? AND state='sending'""", (due,job_id))
+
     def scheduled(self) -> list[dict]:
         with self._conn() as conn:
             return [dict(row) for row in conn.execute("SELECT * FROM scheduled_sms ORDER BY due,id")]
@@ -879,7 +908,7 @@ class SmsStore:
 
     def claim_scheduled(self, now: int) -> dict | None:
         with self._conn() as conn:
-            row = conn.execute("""UPDATE scheduled_sms SET state=CASE WHEN due < ? THEN 'missed' ELSE 'sending' END
+            row = conn.execute("""UPDATE scheduled_sms SET operation=coalesce(operation,lower(hex(randomblob(16)))), state=CASE WHEN due < ? THEN 'missed' ELSE 'sending' END
                 WHERE id=(SELECT id FROM scheduled_sms WHERE state='pending' AND due<=? ORDER BY due,id LIMIT 1)
                 RETURNING *""", (now - 900, now)).fetchone()
             return dict(row) if row else None
@@ -889,7 +918,7 @@ class SmsStore:
             if ok:
                 conn.execute("DELETE FROM scheduled_sms WHERE id=?", (job_id,))
             else:
-                conn.execute("UPDATE scheduled_sms SET state='unknown' WHERE id=?", (job_id,))
+                conn.execute("UPDATE scheduled_sms SET state='unknown' WHERE state='sending' AND id=?", (job_id,))
 
     def next_due(self) -> int | None:
         with self._conn() as conn:
@@ -929,7 +958,11 @@ class SmsStore:
             columns = {}
             for table in tables:
                 schema = {r[1]: r[2] for r in conn.execute(f"PRAGMA main.table_info({table})")}
-                if schema != {r[1]: r[2] for r in conn.execute(f"PRAGMA saved.table_info({table})")}:
+                saved = {r[1]: r[2] for r in conn.execute(f"PRAGMA saved.table_info({table})")}
+                if table == "scheduled_sms" and "operation" not in saved and "attempts" not in saved:
+                    schema.pop("operation")
+                    schema.pop("attempts")
+                if schema != saved:
                     raise ValueError("Incompatible schema")
                 columns[table] = ",".join(f'"{name}"' for name in schema)
             conn.execute("BEGIN IMMEDIATE")
@@ -957,3 +990,113 @@ class SmsStore:
             return {"counts": counts, "journal_mode": conn.execute("PRAGMA journal_mode").fetchone()[0],
                     "size_bytes": conn.execute("PRAGMA page_count").fetchone()[0]
                     * conn.execute("PRAGMA page_size").fetchone()[0]}
+
+    def is_blocked(self, number):
+        return self.get_setting("blocked:" + number) == "1"
+
+    def block(self, number, blocked):
+        with self._conn() as db:
+            if blocked:
+                db.execute("INSERT OR REPLACE INTO settings VALUES(?, '1')", ("blocked:" + number,))
+            else:
+                db.execute("DELETE FROM settings WHERE key=?", ("blocked:" + number,))
+
+    def spam(self):
+        with self._conn() as db:
+            return [dict(row) for row in db.execute("""
+                SELECT substr(s.key,9) number,count(m.id) total, max(m.date) last_date
+                FROM settings s LEFT JOIN messages m ON m.number=substr(s.key,9)
+                WHERE s.key GLOB 'blocked:*' AND s.value='1' GROUP BY s.key ORDER BY last_date DESC
+            """)]
+
+    def search(self, query, day, offset):
+        with self._conn() as db:
+            db.create_function("fold", 1, lambda s: self._display_sender_name(s or "").casefold())
+            hidden = "NOT EXISTS(SELECT 1 FROM settings WHERE key='blocked:'||number AND value='1')"
+            contacts = []
+            if not offset and query and not day:
+                contacts = [dict(row) for row in db.execute(f"""
+                    SELECT number,name FROM (SELECT p.number,p.name FROM phonebook p UNION ALL
+                        SELECT DISTINCT m.number,NULL FROM messages m WHERE NOT EXISTS
+                        (SELECT 1 FROM phonebook WHERE number=m.number))
+                    WHERE {hidden} AND (instr(fold(number),?) OR instr(fold(name),?))
+                    ORDER BY name LIMIT 100""", (query.casefold(),query.casefold()))]
+            rows = db.execute(f"""SELECT id,number,text,date FROM messages
+                WHERE {hidden} AND instr(fold(text),?) AND (?='' OR substr(date,1,10)=?)
+                ORDER BY date DESC,id DESC LIMIT 51 OFFSET ?""",
+                (query.casefold(),day,day,offset)).fetchall()
+            return dict(contacts=contacts, messages=[dict(r) for r in rows[:50]], more=len(rows)>50)
+
+    def calendar(self, number):
+        with self._conn() as db:
+            return {r[0]:r[1] for r in db.execute("""SELECT substr(date,1,10),min(id)
+                FROM messages WHERE number=? GROUP BY 1 ORDER BY 1""",(number,))}
+
+    def links_page(self, number, cursor):
+        with self._conn() as db:
+            return [dict(r) for r in db.execute("""SELECT id,date,text FROM messages
+                WHERE number=? AND id<? AND (instr(text,'.') OR instr(text,'://'))
+                ORDER BY id DESC LIMIT 200""",(number,cursor))]
+
+    def bulk(self, action, numbers, folder_id, source_id=None):
+        with self._conn() as db:
+            db.execute("BEGIN IMMEDIATE")
+            if action == "folder":
+                row = db.execute("SELECT value FROM settings WHERE key='chat_folders'").fetchone()
+                folders = json.loads(row[0]) if row else []
+                folder = next((f for f in folders if f["id"] == folder_id), None)
+                if folder is None:
+                    raise ValueError("Folder not found")
+                if source_id and source_id != folder_id:
+                    source = next((f for f in folders if f["id"] == source_id), None)
+                    if source is None:
+                        raise ValueError("Source folder not found")
+                    selected = set(numbers)
+                    source["numbers"] = [n for n in source.get("numbers", []) if n not in selected]
+                folder["numbers"] = list(dict.fromkeys([*folder.get("numbers", []), *numbers]))
+                if len(folder["numbers"]) > 1000:
+                    raise ValueError("Too many contacts")
+                db.execute("UPDATE settings SET value=? WHERE key='chat_folders'", (json.dumps(folders),))
+            elif action == "archive":
+                db.executemany("INSERT OR IGNORE INTO archived_numbers VALUES(?)", ((n,) for n in numbers))
+            elif action == "unarchive":
+                db.executemany("DELETE FROM archived_numbers WHERE number=?", ((n,) for n in numbers))
+            elif action == "delete":
+                db.executemany("DELETE FROM messages WHERE number=?", ((n,) for n in numbers))
+
+    @staticmethod
+    def _expiry_filter(options):
+        terms = ["received < ?", "datetime(received) IS NOT NULL"]
+        if options["keep_unread"]:
+            terms.append("is_read=1")
+        for key, table in (("keep_starred","starred_messages"), ("keep_pinned","pinned_messages")):
+            if options[key]:
+                terms.append(f"NOT EXISTS(SELECT 1 FROM {table} WHERE msg_id=messages.id)")
+        return " AND ".join(terms)
+
+    def expiry_limit(self, options):
+        if not options["retention"]:
+            return None
+        cutoff = (datetime.now() - timedelta(days=options["retention"])).isoformat(timespec="seconds")
+        with self._conn() as db:
+            last = db.execute("SELECT max(id) FROM messages WHERE "+self._expiry_filter(options),
+                              (cutoff,)).fetchone()[0]
+            return (cutoff,last) if last else None
+
+    def maintain(self, options, limit):
+        deleted = 0
+        with self._conn() as db:
+            if limit:
+                deleted = db.execute("DELETE FROM messages WHERE "+self._expiry_filter(options)+
+                                     " AND id<=?",limit).rowcount
+                db.commit()
+            db.execute("PRAGMA optimize")
+            db.execute("PRAGMA wal_checkpoint(PASSIVE)")
+        return deleted
+
+    def import_contacts(self, rows):
+        with self._conn() as db:
+            now = datetime.now().isoformat(timespec="seconds")
+            return db.executemany("""INSERT OR IGNORE INTO phonebook
+                (number,name,email,company,birthday,notes,created_at,updated_at)
+                VALUES(?,?,?,?,?,?,?,?)""", [(*row, now, now) for row in rows]).rowcount

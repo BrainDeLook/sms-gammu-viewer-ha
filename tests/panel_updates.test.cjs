@@ -45,6 +45,25 @@ function setup({ denied, pending, legacy = false } = {}) {
   return { panel, timers, subscribers, listeners, events, emit, requests, calls };
 }
 
+test('incremental history fetches only changed rows, including read and delete', async () => {
+  const {panel}=setup();
+  await flush();
+  panel._messages=[{id:1,date:'a',is_read:0},{id:2,date:'b',is_read:1}];
+  const pages=[];
+  panel._api=async (path,method,body)=>{
+    pages.push([path,...body.ids]);
+    return [{id:3,date:'c',is_read:0}];
+  };
+  assert.ok(await panel._applyHistoryChanges([
+    {type:'contact_read',data:{number:'A',last:1}},
+    {type:'new_message',data:{number:'A',id:3}},
+    {type:'message_deleted',data:{number:'A',ids:[2]}}
+  ],'A'));
+  assert.deepEqual(pages,[['history_page',3]]);
+  assert.deepEqual(Array.from(panel._messages,m=>[m.id,m.is_read]),[[1,1],[3,0]]);
+  panel._updates.stop();
+});
+
 const batch = () => new Promise(resolve => setTimeout(resolve, 85));
 
 test('live SMS updates batch notifications and only reload the affected chat', async () => {

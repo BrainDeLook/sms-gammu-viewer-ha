@@ -26,6 +26,7 @@ async def async_setup_entry(
     entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
+    async_add_entities([RefreshBalance(hass.data[DOMAIN][entry.entry_id])])
     call_device = entry.data.get(CONF_CALL_DEVICE, "").strip()
     if not call_device:
         return
@@ -82,3 +83,15 @@ class CallButtonEntity(ButtonEntity):
         except Exception as e:
             _LOGGER.error("Call button '%s' dial error: %s", self._attr_name, e)
 
+
+
+class RefreshBalance(ButtonEntity):
+    _attr_name = "SMS Refresh Balance"
+    _attr_icon = "mdi:cash-sync"
+
+    def __init__(self, coord):
+        self._attr_unique_id = f"{coord.entry.entry_id}_refresh_balance"
+        self.monitor = coord.ussd
+
+    async def async_press(self):
+        await self.monitor.run()

@@ -18,9 +18,10 @@ const assert = require("node:assert/strict");
         text, id:i+1, date:chat.last_date, is_read:1, direction:"in", number:chat.number
       }));
       let jobs = [], folders = [], previews = 0, mode = "manual";
-      let misses = 0;
+      let misses = 0, pendingSms = false;
       let polls = 0;
-      const calls = [];
+      const calls = [], bulk=[];
+      const backgrounds = new Map();
       let finishPoll;
       await page.route("**/*", async route => {
         const url = new URL(route.request().url()), path = url.pathname.slice(1);
@@ -42,6 +43,21 @@ const assert = require("node:assert/strict");
           return route.fulfill({json:{ok:true}});
         }
         const body = route.request().postDataJSON();
+        if (cmd === "bulk") { bulk.push(body);return route.fulfill({json:{ok:true}}); }
+        if (cmd === "phonebook" && path.endsWith("/1234")) return route.fulfill({json:chat});
+        if (cmd === "wallpaper") {
+          const number = url.searchParams.get("number");
+          if (body) backgrounds.set(number, body.value);
+          return route.fulfill({json:{ok:true,value:backgrounds.get(number) || "inherit",default:"lagoon"}});
+        }
+        if (cmd === "ussd") {
+          if (body?.code==="*000#") return route.fulfill({status:504,json:{error:"No USSD response from modem"}});
+          if (body && pendingSms) return route.fulfill({json:{status:"PendingSms",request_id:"abc",
+            started:Date.now()/1000,expires:Date.now()/1000+60}});
+          return route.fulfill({json:body?{text:"demo reply",status:"NoActionNeeded"}:
+            {history:pendingSms?[{request_id:"abc",via:"sms",text:"test package reply",time:Date.now()/1000,code:"*102#"}]:[],
+             reading:{},options:{code:"*102#",favorites:[]}}});
+        }
         if (cmd === "send") errors.push("unexpected immediate send");
         if (cmd === "save_chat_folders") folders = body.folders;
         if (cmd === "archive") chat.is_archived = body.enabled;
@@ -73,6 +89,7 @@ const assert = require("node:assert/strict");
         const values = {
           link_preview: {host:"example.org", title:"<b>Title</b>", description:"Description",
             image:"data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=="},
+          calendar:{"2026-12-15":1},links:messages,lookup:{messages,contacts:[],more:false},
           contacts:[chat], chat_folders:folders, messages, scheduled:jobs, events:{events:[],last_id:0,panel_push:true},
           status:{link_preview_mode:mode,use_brand_logos:false,signal:{SignalPercent:80},network:{NetworkName:"Test"}},
           chat_folder_options:{brands_enabled:true,people_enabled:true},poll_interval:{interval:10}
@@ -89,10 +106,19 @@ const assert = require("node:assert/strict");
         });
         const panel = document.createElement("sms-gammu-panel");
         const connection = Object.assign(new EventTarget(), {connected:true,async subscribeEvents(){return () => {}}});
-        panel.hass = {connection,user:{is_admin:true},language:"ru",auth:{data:{access_token:"test"}}};
+        panel.hass = {connection,user:{id:"test",is_admin:true},language:"ru",auth:{data:{access_token:"test"}}};
         panel._copyToClipboard = async value => { window.copied = value; return true; };
         document.body.appendChild(panel);
       });
+      assert.deepEqual(await page.evaluate(async chat=>{
+        await import("/sms-gammu-viewer-card.js");
+        const card=document.createElement("sms-gammu-viewer-card");
+        return ["compact","standard","expanded","latest","modem"].map(layout=>{
+          card.setConfig({layout});
+          card.hass={states:{"sensor.sms_chats":{attributes:{chats:[chat,chat],panel_url:"/sms-viewer"}}}};
+          return card.querySelectorAll(".sgv-item").length;
+        });
+      },chat),[2,2,2,1,4]);
       const el = selector => page.locator(selector).first();
       const tap = selector => mobile ? el(selector).tap() : el(selector).click();
       const checkDialog = async (top, bottom) => {
@@ -170,9 +196,99 @@ const assert = require("node:assert/strict");
         assert.ok(Math.abs((await el("#search").boundingBox()).y - searchY) < 1);
         await cdp.detach();
       }
+      await tap("#lookup");
+      await el(".library input[type=search]").fill("hello");
+      await el(".library button").waitFor();
+      await tap("dialog.sms-tools header button");
+      await page.evaluate(()=>{
+        const panel=document.querySelector("sms-gammu-panel");
+        const chat=panel._contacts[0];
+        panel._contacts=[chat,{...chat,number:"5678"},{...chat,number:"9012"}];
+        panel._renderContacts();
+      });
+      const rowFor=n=>'.swipe-wrap[data-number="'+n+'"] .contact-item';
+      const selected=()=>page.locator('.contact-item[aria-pressed=true]').count();
+      const startSelection=n=>mobile?context(rowFor(n)):tap(rowFor(n)+" .avatar");
+      assert.equal(await page.locator("#chat-pick, #chat-action-select").count(),0);
+      assert.equal(await el(".pick-header").isVisible(),false);
+      if (!mobile) {
+        await context(rowFor("1234")+" .contact-preview");
+        assert.equal(await selected(),0);
+        assert.equal(await el(".pick-header").isVisible(),false);
+        assert.equal((await el("#chat-action-select").textContent()).trim(),"Выбрать чаты");
+        await tap("#chat-action-select");
+        assert.equal(await el(rowFor("1234")).getAttribute("aria-pressed"),"true");
+        assert.equal(await page.locator(".chat-folder-menu").count(),0);
+        await tap(rowFor("5678"));
+        assert.equal(await selected(),2);
+        await context(rowFor("1234"));
+        assert.equal(await selected(),2);
+        await tap("#chat-action-select");
+        assert.equal(await selected(),1);
+        assert.equal(await el(rowFor("5678")).getAttribute("aria-pressed"),"true");
+        await tap(rowFor("5678"));
+        assert.equal(await selected(),0);
+        assert.equal(await el(".pick-header").isVisible(),false);
+        assert.equal(await page.evaluate(()=>document.querySelector("sms-gammu-panel")._activeNumber || null),null);
+      }
+      await startSelection("1234");
+      assert.equal(await selected(),1);
+      assert.equal(await page.locator(".chat-folder-menu").count(),0);
+      assert.match(await el("#pick-count").textContent(),/1$/);
+      await tap(rowFor("5678"));
+      assert.equal(await selected(),2);
+      await page.evaluate(()=>document.querySelector("sms-gammu-panel")._renderContacts());
+      assert.equal(await selected(),2);
+      assert.equal(await el("#fab-new-chat").isVisible(),false);
+      await tap(rowFor("5678"));
+      if (!mobile) {
+        await el(rowFor("9012")).click({modifiers:["Shift"]});
+        assert.equal(await selected(),3);
+        await page.keyboard.press("Escape");
+        assert.equal(await selected(),0);
+        await el(rowFor("1234")).click({modifiers:["Control"]});
+        assert.equal(await selected(),1);
+      }
+      await tap("#pick-all");
+      assert.equal(await selected(),3);
+      await tap("#pick-folder");
+      await tap("dialog.sms-tools header button");
+      assert.equal(await selected(),3);
+      await tap("#pick-cancel");
+      await el("#search").fill("1");
+      await startSelection("1234");
+      await tap("#pick-all");
+      assert.equal(await selected(),2);
+      await tap("#pick-all");
+      assert.equal(await el(".pick-header").isVisible(),false);
+      await el("#search").fill("");
+      await startSelection("1234");
+      await tap(rowFor("1234"));
+      assert.equal(await el(".pick-actions").isVisible(),false);
+      await startSelection("1234");
+      await tap(rowFor("5678"));
+      await tap("#pick-archive");
+      await el(".contacts.picking").waitFor({state:"detached"});
+      assert.deepEqual(bulk,[{mode:"archive",numbers:["1234","5678"]}]);
+      await page.waitForFunction(()=>document.querySelector("sms-gammu-panel")._contacts.length===1);
       await tap(".contact-item");
       await tap(".code-copy");
       assert.equal(await page.evaluate(()=>window.copied),"001234");
+      await page.evaluate(()=>document.querySelector("sms-gammu-panel")._openContactProfile("1234"));
+      await tap("[data-library=links]");
+      await el(".library a").waitFor();
+      await tap("dialog.sms-tools header button");
+      await tap("[data-library=calendar]");
+      await tap(".calendar-grid button:enabled");
+      await page.evaluate(async()=>{
+        const {library}=await import("/library.mjs");
+        await library(document.querySelector("sms-gammu-panel"),"forward","1234",[1,2]);
+      });
+      await el(".library input[type=tel]").fill("1234");
+      await tap(".library button");
+      await page.waitForFunction(()=>document.querySelector("sms-gammu-panel")._sendText.length>0);
+      assert.match(await el("#send-input").inputValue(),/001234\nhello/);
+      await el("#send-input").fill("");
       assert.equal(previews, 0);
       await tap("button.link-preview");
       await el("a.link-preview strong").waitFor();
@@ -268,6 +384,7 @@ const assert = require("node:assert/strict");
       await el(".contact-item").waitFor();
       await page.waitForTimeout(400);
       await context(".contact-item");
+      if (mobile) await tap("#pick-more");
       await tap("#chat-action-archive");
       await el(".contact-item").waitFor({state:"detached"});
       assert.equal(chat.is_archived, true);
@@ -275,6 +392,7 @@ const assert = require("node:assert/strict");
       await el(".contact-item").waitFor();
       await page.waitForTimeout(500);
       await context(".contact-item");
+      if (mobile) await tap("#pick-more");
       await tap("#chat-action-archive");
       await el('[data-folder-id="archive"]').waitFor({state:"detached"});
       assert.equal(chat.is_archived, false);
@@ -301,6 +419,22 @@ const assert = require("node:assert/strict");
       chat.total = messages.length;
       await page.evaluate(() => document.querySelector("sms-gammu-panel")._selectContact("1234"));
       await el('[data-id="10000"]').waitFor();
+      const background = () => el("#messages-area").evaluate(area=>area.style.background);
+      assert.match(await background(), /gradient/);
+      await tap("#chat-profile-trigger");
+      await tap("#profile-wallpaper");
+      await tap('#contact-modal [value="forest"]');
+      await tap("#contact-modal #save");
+      await el("#contact-modal-overlay").waitFor({state:"hidden"});
+      assert.equal(backgrounds.get("1234"),"forest");
+      const custom = await background();
+      await tap("#chat-profile-trigger");
+      await tap("#profile-wallpaper");
+      await tap('#contact-modal [value="inherit"]');
+      await tap("#contact-modal #save");
+      await el("#contact-modal-overlay").waitFor({state:"hidden"});
+      assert.equal(backgrounds.get("1234"),"inherit");
+      assert.notEqual(await background(), custom);
       assert.equal(await page.locator("#messages-area .msg-bubble").count(),96);
       await el("#messages-area").evaluate(area => area.scrollTop = 0);
       await el('[data-id="1"]').waitFor();
@@ -308,6 +442,17 @@ const assert = require("node:assert/strict");
       await el("#message-tools input").fill("needle");
       await el('.sms-marked[data-id="4000"]').waitFor();
       await tap('[data-tool="close"]');
+      if (!mobile) {
+        for (const selector of ["#phonebook-btn", "#modem-btn"]) {
+          await tap(selector);
+          await page.evaluate(() => document.querySelector("sms-gammu-panel")._renderMessages());
+          for (const item of ["#pinned-banner", ".floating-date", "#scroll-bottom-btn"]) {
+            assert.equal(await el(item).isVisible(), false, selector+" "+item);
+          }
+          await tap(selector);
+          assert.equal(await el("#pinned-banner").isVisible(), true);
+        }
+      }
       await tap("#pinned-jump");
       await el('[data-id="124"]').waitFor();
       await tap("#scroll-bottom-btn");
@@ -327,6 +472,29 @@ const assert = require("node:assert/strict");
       const restored = page.waitForResponse(r => r.url().endsWith("/restore"));
       await el("#db-file").setInputFiles(await download.path());
       assert.equal((await restored).status(),200);
+      await tap("#cache-history");
+      await page.waitForFunction(()=>localStorage.getItem("sms-cache:test")==="on");
+      assert.deepEqual(await page.evaluate(async()=>{
+        const {HistoryCache} = await import("/history_cache.mjs");
+        const c=new HistoryCache("test");
+        await c.write("messages/1",Array.from({length:110},(_,i)=>({text:String(i)})));
+        const rows=await new HistoryCache("test").read("messages/1");
+        await c.toggle(false);
+        await c.toggle(true);
+        return [rows.length,rows[0].text,!!await c.read("messages/1")];
+      }),[100,"10",false]);
+      await tap("#open-ussd");
+      await page.fill(".ussd-content input","*102#");
+      await page.click(".ussd-content button.primary");
+      await page.getByText("demo reply",{exact:false}).waitFor();
+      await page.fill(".ussd-content input","*000#");
+      await page.click(".ussd-content button.primary");
+      await page.getByText(/Модем не вернул ответ USSD/).waitFor();
+      pendingSms=true;
+      await page.fill(".ussd-content input","*102#");
+      await page.click(".ussd-content button.primary");
+      await page.getByText(/Ждём SMS/).waitFor();
+      await page.getByText(/test package reply/).waitFor({timeout:6000});
       assert.deepEqual(errors, []);
       console.log(mobile ? "Mobile touch OK" : "Desktop mouse OK");
       await page.close();

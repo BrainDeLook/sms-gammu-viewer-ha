@@ -63,6 +63,17 @@ from .gateway import GatewayClient
 class SmsGammuConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
+    async def async_step_hassio(self, discovery_info) -> ConfigFlowResult:
+        if self._async_current_entries():
+            return self.async_abort(reason="already_configured")
+        config = discovery_info.config
+        self._gateway_host = config["host"]
+        self._gateway_port = config["port"]
+        await self.async_set_unique_id(f"{self._gateway_host}:{self._gateway_port}")
+        self._abort_if_unique_id_configured()
+        self.context["title_placeholders"] = {"name": discovery_info.name}
+        return await self.async_step_user()
+
     async def async_step_user(
         self, user_input: dict | None = None
     ) -> ConfigFlowResult:
@@ -90,8 +101,8 @@ class SmsGammuConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="user",
             data_schema=vol.Schema({
-                vol.Required(CONF_HOST, default="localhost"): str,
-                vol.Required(CONF_PORT, default=DEFAULT_PORT): int,
+                vol.Required(CONF_HOST, default=getattr(self, "_gateway_host", "localhost")): str,
+                vol.Required(CONF_PORT, default=getattr(self, "_gateway_port", DEFAULT_PORT)): int,
                 vol.Required(CONF_USERNAME, default=DEFAULT_USERNAME): str,
                 vol.Required(CONF_PASSWORD, default=DEFAULT_PASSWORD): TextSelector(
                     TextSelectorConfig(type=TextSelectorType.PASSWORD)

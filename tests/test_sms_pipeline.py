@@ -154,6 +154,7 @@ class NotificationSenderTests(unittest.IsolatedAsyncioTestCase):
         saved, notified, events = [], [], []
         store = SimpleNamespace(
             _sanitize_number=SmsStore._sanitize_number,
+            is_blocked=lambda _: False,
             add=lambda number, text, date: saved.append(number) or 1,
         )
 
