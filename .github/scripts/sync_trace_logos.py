@@ -25,6 +25,7 @@ STATIC_PREFIX = "/sms-viewer/frontend/brand_assets/"
 # A few detailed logos (for example Google Maps) are several MiB. Keep a
 # generous per-file limit while still rejecting accidental HTML/archives.
 MAX_SVG_BYTES = 16 * 1024 * 1024
+SVG11_DTD = b'<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">'
 
 
 def fetch(url: str) -> bytes:
@@ -65,7 +66,8 @@ def validate_svg(data: bytes, source: str) -> None:
         raise ValueError(f"unsafe SVG content in {source}")
     if re.search(rb"(?:href|src)\s*=\s*['\"]\s*https?://", lowered):
         raise ValueError(f"external reference in {source}")
-    ElementTree.fromstring(data)
+    if ElementTree.fromstring(data).tag not in ("svg", "{http://www.w3.org/2000/svg}svg"):
+        raise ValueError(f"not an SVG document: {source}")
 
 
 def filename_for(url: str) -> str:
@@ -113,11 +115,20 @@ def sync(source: Path | None) -> tuple[list[str], list[str]]:
         destination = OUTPUT / relative
         if url in source_paths:
             data = source_paths[url].read_bytes()
+            validate_svg(data, url)
         elif destination.exists():
             data = destination.read_bytes()
+            validate_svg(data, url)
         else:
             data = fetch(url)
-        validate_svg(data, url)
+            # Illustrator's literal SVG 1.1 declaration adds no drawing data.
+            # Never resolve a DTD or strip arbitrary declarations/internal subsets.
+            data = data.replace(SVG11_DTD, b"", 1)
+            try:
+                validate_svg(data, url)
+            except (ValueError, ElementTree.ParseError) as error:
+                print(f"::warning::Skipping {url}: {error}", flush=True)
+                return "", ""
         digest = hashlib.sha256(data).hexdigest()
         destination.parent.mkdir(parents=True, exist_ok=True)
         if not destination.exists() or destination.read_bytes() != data:
@@ -167,6 +178,8 @@ def sync(source: Path | None) -> tuple[list[str], list[str]]:
             destination.write_bytes(data)
         assets[normalized] = {"sourceUrl": normalized, "file": relative, "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
 
+    if not logos:
+        raise ValueError("No valid logos in source catalog")
     result = {
         "source": CATALOG_URL,
         "updated": payload.get("updated", ""),
@@ -201,8 +214,10 @@ def main() -> int:
     parser.add_argument("--notes-file", type=Path)
     parser.add_argument("--bump-minor", action="store_true")
     args = parser.parse_args()
+    catalog = OUTPUT / "catalog.json"
+    before = catalog.read_bytes() if catalog.exists() else None
     added, changed = sync(args.source)
-    version = bump_minor() if args.bump_minor and (added or changed) else ""
+    version = bump_minor() if args.bump_minor and before != catalog.read_bytes() else ""
     if args.notes_file:
         lines = ["## Обновление встроенной базы Trace Logos", ""]
         if added:
