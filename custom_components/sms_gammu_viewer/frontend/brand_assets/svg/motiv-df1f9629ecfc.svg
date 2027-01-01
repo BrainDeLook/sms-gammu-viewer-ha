@@ -1,0 +1,5 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400"><rect width="400" height="400" fill="#fa6600" /><svg viewBox="0 0 90 90" x="57.4514" y="39.3308" width="322.1438" height="322.1438"><defs><mask id="g6AlphaMask" maskUnits="userSpaceOnUse" x="0.0" y="0.0" width="90.0" height="90.0" style="mask-type:alpha"><svg viewBox="0 0 90 90" x="0.0" y="0.0" width="90.0" height="90.0"><g fill="#FA6600" transform="rotate(-73 45 45)"><path d="M46.1 56.7012L52.1 76.3012L36.4 81.1012L33.1 70.5012L22.1 82.3012L10 71.1012L21.1 59.2012L10.3 56.7012L14 40.7012L34 45.3012C40.9 46.9012 44.1 49.9012 46.1 56.7012Z" />
+    <path d="M50.9001 55.2L56.9001 74.8L72.6001 70L69.3001 59.4L85.1001 63.1L88.8001 47L73.0001 43.3L80.6001 35.2L68.6001 24L54.6001 39C49.8001 44.1 48.9001 48.4 50.9001 55.2Z" />
+    <path d="M35 40.4L15 35.8L18.7 19.8L29.5 22.3L24.8 6.8L40.6 2L45.3 17.5L52.9 9.4L64.9 20.6L50.9 35.6C46.2 40.7 42 42 35 40.4Z" />
+    </g></svg></mask></defs><rect x="0.0" y="0.0" width="90.0" height="90.0" fill="#ffffff" mask="url(#g6AlphaMask)" /></svg></svg>

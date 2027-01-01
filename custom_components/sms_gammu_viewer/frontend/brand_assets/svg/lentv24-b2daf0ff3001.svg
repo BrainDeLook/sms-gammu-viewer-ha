@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-8.4945431 -8.9604522 59.014086 59.014086" width="59.014086" height="59.014086"><rect x="-8.4945431" y="-8.9604522" width="59.014086" height="59.014086" fill="#b91a22" /><g transform="translate(1.26074999 1.23279545) scale(0.94)"><svg viewBox="0 0 41 41" x="0.0" y="0.0" width="41.0" height="41.0"><defs><mask id="g4-ink" maskUnits="userSpaceOnUse" x="0.0" y="0.0" width="41.0" height="41.0" style="mask-type:alpha"><svg width="41.0" height="41.0" viewBox="0 0 41 41" x="0.0" y="0.0"><svg viewBox="100 0 38 41" x="1.5" y="0" width="38" height="41"><g id="_x32_4">
+		<g>
+			<defs>
+				<path id="path116_00000047741070712902626330000017527749541632266660_" d="M137.9,8.3l-20.5,20.5l-4.9,4.9h6.9h13.6v7.5h4.9      v-7.5v-4.9h-4.9h-8.7l13.6-13.6V8.3z" />
+			</defs>
+			<clipPath id="path116_00000160911289728390904230000014238178026143935923_">
+				<use xlink:href="#path116_00000047741070712902626330000017527749541632266660_" style="overflow:visible;" />
+			</clipPath>
+			
+				<linearGradient id="SVGID_1_" gradientUnits="userSpaceOnUse" x1="786.458" y1="990.2976" x2="828.5709" y2="990.2976" gradientTransform="matrix(0.7966 0.7966 -0.595 0.595 70.0159 -1209.7856)">
+				<stop offset="0" style="stop-color:#DB1F22" />
+				<stop offset="1" style="stop-color:#851223" />
+			</linearGradient>
+			<polygon style="clip-path:url(#path116_00000160911289728390904230000014238178026143935923_);fill:url(#SVGID_1_);" points="     124.8,55.5 91.2,21.9 123.2,-10 156.7,23.5    " />
+		</g>
+		<g>
+			<defs>
+				<path id="SVGID_00000088815637657514557460000006305030769524045213_" d="M126,8.7c-1-5-5.5-8.6-10.6-8.6      c-6,0-10.8,4.8-10.8,10.8c0,0.3,0,0.5,0,0.8h4.9v-0.8c0-3.3,2.7-6,6-6c3.3,0,6,2.7,6,6c0,1.3-0.5,2.6-1.3,3.6      c-0.3,0.4-0.6,0.7-1,1l-5.9,5.9l-12.2,12.2h6.9l14.5-14.5l1.3-1.3c1.6-1.9,2.5-4.4,2.5-6.9C126.3,10.2,126.2,9.4,126,8.7z" />
+			</defs>
+			<clipPath id="SVGID_00000178162745011572015160000005481797227526285971_">
+				<use xlink:href="#SVGID_00000088815637657514557460000006305030769524045213_" style="overflow:visible;" />
+			</clipPath>
+			
+				<linearGradient id="SVGID_00000034079228484480477050000003900867021787866274_" gradientUnits="userSpaceOnUse" x1="784.9112" y1="992.3683" x2="827.0241" y2="992.3683" gradientTransform="matrix(0.7966 0.7966 -0.595 0.595 70.0159 -1209.7856)">
+				<stop offset="0" style="stop-color:#DB1F22" />
+				<stop offset="1" style="stop-color:#851223" />
+			</linearGradient>
+			
+				<polygon style="clip-path:url(#SVGID_00000178162745011572015160000005481797227526285971_);fill:url(#SVGID_00000034079228484480477050000003900867021787866274_);" points="     122.3,55.5 88.8,21.9 120.7,-10 154.3,23.5    " />
+		</g>
+	</g>
+	</svg></svg></mask></defs><rect x="0.0" y="0.0" width="41.0" height="41.0" fill="#fff" mask="url(#g4-ink)" /></svg></g></svg>

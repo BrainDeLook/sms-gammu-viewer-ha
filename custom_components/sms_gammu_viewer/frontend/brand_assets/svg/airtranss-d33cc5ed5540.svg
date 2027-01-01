@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#ffffff" /><svg xml:space="preserve" width="38.745226" height="38.745226" version="1.1" style="shape-rendering:geometricPrecision; text-rendering:geometricPrecision; image-rendering:optimizeQuality; fill-rule:evenodd; clip-rule:evenodd" viewBox="0 0 5000 5000" x="13.131882" y="12.627387">
+ <defs>
+  <style type="text/css">
+   
+    .fil0 {fill:#E62F41;fill-rule:nonzero}
+    .fil1 {fill:url(#id0)}
+   
+  </style>
+  <linearGradient id="id0" gradientUnits="userSpaceOnUse" x1="2378.62" y1="4978.36" x2="3027.67" y2="1913.69">
+   <stop offset="0" style="stop-opacity:1; stop-color:#455DA6" />
+   <stop offset="1" style="stop-opacity:1; stop-color:#53B1E4" />
+  </linearGradient>
+ </defs>
+ <g>
+  <metadata id="CorelCorpID_0Corel-Layer" />
+  <polygon class="fil0" points="475,1738 2678,1738 2062,941 258,941 " />
+  <polygon class="fil0" points="1898,730 1349,19 6,19 200,730 " />
+  <polygon class="fil0" points="2861,1974 540,1974 766,2803 3501,2803 " />
+  <path class="fil1" d="M1135 4223l206 679c0,0 1420,237 2324,-139 904,-377 1438,-1087 1105,-1827 -334,-740 -1382,-975 -1382,-975l-178 0 910 1197 -3281 0 205 650 2958 0c0,0 -574,574 -1657,574 -769,0 -1210,-159 -1210,-159z" />
+ </g>
+</svg></svg>

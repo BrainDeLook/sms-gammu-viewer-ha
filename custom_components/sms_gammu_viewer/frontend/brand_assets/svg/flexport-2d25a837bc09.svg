@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#ffffff"/><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" x="-5.4112554" y="-5.4112554" width="110.82251" height="110.82251" preserveAspectRatio="none"><rect width="64" height="64" fill="#ffffff" /><svg fill="none" viewBox="0 0 120 120" width="38.168327" height="38.168327" x="12.915837" y="12.915837">
+    <path fill="#566ae5" d="M60.0857 59.9177v.1577C93.1901 59.9863 120.007 33.1269 120.007 0H4.40889C35.5317 2.256 60.0857 28.2171 60.0857 59.9177" />
+    <path fill="#45dabe" d="M59.9212 60.0823C28.2224 60.0823 2.25587 35.5269 0 4.40229V120c33.125 0 59.9897-26.8114 60.072-59.9246h-.1577z" />
+    <path class="accent" d="M4.40889 0H0v60.0754h60.0789v-.1577C60.0857 28.2171 35.5317 2.256 4.40889 0" />
+    <style>
+        .accent { fill: #052439; }
+        @media (prefers-color-scheme: dark) {
+            .accent { fill: #fff; }
+        }
+    </style>
+</svg></svg></svg>

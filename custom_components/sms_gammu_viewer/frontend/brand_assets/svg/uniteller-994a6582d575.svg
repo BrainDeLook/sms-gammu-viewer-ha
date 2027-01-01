@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><rect width="512" height="512" style="fill:#00d66c"/><defs><mask id="sqAlpha" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.3500000 -0.3500000 830.7000000 242.0600000" role="img" aria-label="Uniteller" x="-681.155377" y="49.870523" width="1414.787707" height="412.258953" overflow="hidden">
+  <g fill="#2B2B2B">
+    </g>
+  <g fill="#00D66C">
+    <path d="M535.96 201.13L515.05 183.84L515.05 57.63L535.96 40.56L535.96 201.13Z" />
+    <path d="M584.74 241.37L563.83 224.17L563.83 17.27L584.74 0L584.74 241.37Z" />
+  </g>
+</svg></mask></defs><rect width="512" height="512" style="fill:#fff" mask="url(#sqAlpha)"/></svg>

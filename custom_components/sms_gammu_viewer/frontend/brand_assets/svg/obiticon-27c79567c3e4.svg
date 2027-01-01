@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#eb6446" /><defs><mask id="trace-dec-preview-ink" maskUnits="userSpaceOnUse" style="mask-type:alpha"><svg version="1.1" id="Слой_1" viewBox="0 0 27 28" style="enable-background:new 0 0 27 28;" xml:space="preserve" width="45.311525" height="46.98973" x="8.8543831" y="8.9334269">
+<style type="text/css">
+	.st0{fill:#EB6446;}
+</style>
+<path class="st0" d="M19.8,12.9c0,2.8-2.2,5-5,5v-5h-5c0-2.8,2.2-5,5-5C17.6,7.9,19.8,10.1,19.8,12.9z M14.8,2.4  C9,2.4,4.5,7.1,4.5,12.9H2.5V19v6.1h6.1h6.1v-1.9c5.7,0,10.4-4.7,10.4-10.4C25.2,7.1,20.5,2.4,14.8,2.4z" />
+</svg></mask></defs><rect x="0" y="0" width="64" height="64" fill="#ffffff" mask="url(#trace-dec-preview-ink)" /></svg>

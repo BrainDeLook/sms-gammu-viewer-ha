@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#f37021" /><defs><mask id="trace-dec-preview-ink" maskUnits="userSpaceOnUse" style="mask-type:alpha"><svg width="49.980939" height="40.401259" viewBox="0 0 120 97" fill="none" x="7.0095304" y="11.864534">
+<g clip-path="url(#clip0_2089_235)">
+<path d="M0 24.7311L59.6596 0L120 24.7311L60 49.4196L0 24.7311Z" fill="#F37021" />
+<path d="M0 34.1687V38.737L60 63.4255L120 38.9418V34.1687L60 59.267L0 34.1687Z" fill="#F37021" />
+<path d="M0 45.2534V49.8255L60 74.5141L120 50.0304V45.2534L60 70.3517L0 45.2534Z" fill="#F37021" />
+<path d="M0 56.3416V60.9098L60 85.5983L120 61.1146V56.3416L60 81.4398L0 56.3416Z" fill="#F37021" />
+<path d="M0 67.4258V71.994L60 96.6864L120 72.1988V67.4258L60 92.524L0 67.4258Z" fill="#F37021" />
+</g>
+<defs>
+<clipPath id="clip0_2089_235">
+<rect width="120" height="97" fill="white" />
+</clipPath>
+</defs>
+</svg></mask></defs><rect x="0" y="0" width="64" height="64" fill="#ffffff" mask="url(#trace-dec-preview-ink)" /></svg>

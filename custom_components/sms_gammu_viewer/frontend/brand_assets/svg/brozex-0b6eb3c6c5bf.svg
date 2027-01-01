@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100"><svg xml:space="preserve" width="100" height="100" version="1.1" style="shape-rendering:geometricPrecision; text-rendering:geometricPrecision; image-rendering:optimizeQuality; fill-rule:evenodd; clip-rule:evenodd" viewBox="0.0 0.0 3000.0 3000.0" x="0" y="0">
+ <defs>
+  <style type="text/css">
+   
+    .fil2 {fill:#15276B}
+    .fil1 {fill:#E02128}
+    .fil0 {fill:#FEFEFE}
+   
+  </style>
+ </defs>
+ <g id="Слой_x0020_1">
+  <g id="_2864719552896">
+   <rect class="fil0" x="-0" y="-0" width="3000" height="3000" />
+   <path class="fil1" d="M1088.36 735.15l-225.86 0 0 520.17 225.86 0 0 -520.17zm498.65 1702.11l-300.34 289.56 -992.24 0 0 -2453.65 989.56 0 303.02 284.58 0 692.88 -241.99 220.28 241.99 185.7 0 780.65zm-498.65 -719.96l-225.86 0 0 547.53 225.86 0 0 -547.53z" />
+   <polygon class="fil2" points="1210.85,273.17 1783.56,273.17 1972.24,966.48 2157.47,273.17 2729.98,273.17 2303.87,1442.52 2773.07,2726.83 2197.69,2726.83 1972.24,2011.04 1756.46,2726.83 1185.47,2726.83 1650.3,1442.52 " />
+  </g>
+ </g>
+</svg></svg>

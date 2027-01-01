@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:ns1="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" xmlns:ns2="http://www.inkscape.org/namespaces/inkscape" viewBox="0 0 64 64"><rect width="64" height="64" fill="#008497" /><defs><mask id="trace-dec-preview-ink" maskUnits="userSpaceOnUse" style="mask-type:alpha"><svg version="1.1" width="53.351392" height="51.501468" viewBox="0 0 948.289 915.408" x="5.3243039" y="6.249266"><svg version="1.1" width="948.28894" height="915.40765"><svg class="diana_logo_fill" xml:space="preserve" width="948.28894" height="915.40765" version="1.1" style="clip-rule:evenodd;fill-rule:evenodd;image-rendering:optimizeQuality;shape-rendering:geometricPrecision;text-rendering:geometricPrecision" viewBox="0 0 941.86531 909.20673" id="svg1" ns1:docname="logo-diana-round.svg" ns2:version="1.3.2 (091e20e, 2023-11-25, custom)"><ns1:namedview id="namedview1" pagecolor="#ffffff" bordercolor="#000000" borderopacity="0.25" ns2:showpageshadow="2" ns2:pageopacity="0.0" ns2:pagecheckerboard="0" ns2:deskcolor="#d1d1d1" ns2:zoom="0.74562544" ns2:cx="834.199" ns2:cy="659.17815" ns2:window-width="2544" ns2:window-height="1361" ns2:window-x="130" ns2:window-y="130" ns2:window-maximized="0" ns2:current-layer="Слой_x0020_1" />
+ <defs id="defs1">
+  <style type="text/css" id="style1">
+   
+    .fil0 {fill:#008497}
+   
+  </style>
+ </defs>
+ <g id="Слой_x0020_1" ns2:label="Слой 1" ns2:groupmode="layer" transform="translate(0,-56)">
+  <metadata id="CorelCorpID_0Corel-Layer" />
+  <path class="fil0" d="m 907.16586,451.87336 c 4,27 2.30009,51.65298 -0.38222,78.65298 C 883.65081,763.3801 690,936 455,936 295,936 154,846 81,713 79,703 102,709 112,709 75,667 22,584 28,535 32,528 46,530 58,533 47,484 39,417 54,374 64,358 74,362 87,357 122,262 224,147 292,129 142,331 168,522 270,578 c 151,58 215,-83 230,-210 4,-234 74,-188 92,-158 38,-4 55,-13 79,-16 -83,46 -118,109 -131,179 -17,82 14,152 12,211 0,87 -58,117 -145,95 228,75 436.16586,-42.12664 500.16586,-227.12664 z M 455,56 C 204,56 0,261 0,512 0,737 168,930 391,962 758.33473,997.64498 941.8653,729.50564 941.8653,487.05954 941.8653,294.7048 772.2224,56 455,56 Z" id="path1" ns1:nodetypes="csscccccccccccccccsscss" />
+ </g>
+</svg></svg><style>@media (prefers-color-scheme: light) { :root { filter: none; } }
+@media (prefers-color-scheme: dark) { :root { filter: none; } }
+</style></svg></mask></defs><rect x="0" y="0" width="64" height="64" fill="#ffffff" mask="url(#trace-dec-preview-ink)" /></svg>

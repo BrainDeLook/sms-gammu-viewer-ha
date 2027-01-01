@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#cf3476" /><defs><mask id="trace-dec-preview-ink" maskUnits="userSpaceOnUse" style="mask-type:alpha"><svg version="1.1" width="45.487276" height="28.965058" viewBox="0 0 92.438 58.862" enable-background="new 0 0 92.438 58.862" xml:space="preserve" x="9.2563622" y="17.517471">
+<g>
+	<path fill="#CF3476" d="M31.786,0L0,58.862h13.373L45.075,0H31.786z M55.466,0L23.682,58.862h13.372L68.756,0H55.466z M79.147,0    L47.362,58.862h13.373L92.438,0H79.147z" />
+</g>
+</svg></mask></defs><rect x="0" y="0" width="64" height="64" fill="#ffffff" mask="url(#trace-dec-preview-ink)" /></svg>

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#FE5000" /><defs><mask id="trace-mark-ink" x="0" y="0" width="100" height="100" maskUnits="userSpaceOnUse" style="mask-type:alpha"><svg viewBox="0 0 100 100" width="101.1881188118812" height="101.1881188118812" x="-0.5940594059405981" y="-0.5940594059405981"><svg viewBox="0 0 120 120" fill="none" width="73.57664233576642" height="73.57664233576642" x="12.948905109489054" y="13.474452554744524">
+<path d="M40.0719 110.781L61.0335 95.2991L82.2088 98.5244L86.4866 111.211H100.176L92.2619 86.6982L58.0391 81.5376L38.7886 96.1592L60.178 31.2224L73.0114 70.3565L87.5559 72.7217L66.3806 8H53.975L20.1799 111.211L40.0719 110.781Z" fill="#FE5000" />
+<path d="M119 53.3687L115.364 42.1875H91.8357L99.9639 67.3451L119 53.3687Z" fill="#FE5000" />
+<path d="M2 53.1536L5.42224 42.1875H29.1642L21.0364 67.1301L2 53.1536Z" fill="#FE5000" />
+</svg></svg></mask></defs><rect width="100" height="100" fill="#fff" mask="url(#trace-mark-ink)" /></svg>

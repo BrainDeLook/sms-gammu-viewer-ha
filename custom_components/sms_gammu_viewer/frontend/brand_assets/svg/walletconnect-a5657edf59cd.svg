@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400"><rect width="400" height="400" fill="#0666ff" /><svg viewBox="-112.1520993 -254.6520993 981.3041985 981.3041985" x="0.0" y="0.0" width="400.0" height="400.0"><defs><mask id="g6AlphaMask" maskUnits="userSpaceOnUse" x="-112.1520993" y="-254.6520993" width="981.3041985" height="981.3041985" style="mask-type:alpha"><svg viewBox="-112.1520993 -254.6520993 981.3041985 981.3041985" fill="none" x="-112.1520993" y="-254.6520993" width="981.3041985" height="981.3041985">
+<g clip-path="url(#clip0_1448_5422)">
+<path d="M623.434 113.904C472.376 -37.968 284.682 -37.968 133.625 113.904L200.467 181.089C315.36 65.5785 441.817 65.5785 556.681 181.089L623.434 113.904Z" fill="#0666FF" />
+<path d="M534.381 337.675L378.515 180.971L222.649 337.675L66.7533 180.941L0 248.067L222.619 471.985L378.485 315.281L534.351 471.985L756.97 248.067L690.217 180.941L534.351 337.646L534.381 337.675Z" fill="#0666FF" />
+</g>
+<defs>
+<clipPath id="clip0_1448_5422">
+<rect width="756.97" height="471.985" fill="white" />
+</clipPath>
+</defs>
+</svg></mask></defs><rect x="-112.1520993" y="-254.6520993" width="981.3041985" height="981.3041985" fill="#ffffff" mask="url(#g6AlphaMask)" /></svg></svg>

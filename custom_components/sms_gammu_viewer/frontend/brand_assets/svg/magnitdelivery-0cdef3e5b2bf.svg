@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#e30613" /><defs><mask id="trace-dec-preview-ink" maskUnits="userSpaceOnUse" style="mask-type:alpha"><svg version="1.1" id="Слой_1" viewBox="0 0 893.6 1000" style="enable-background:new 0 0 893.6 1000;" xml:space="preserve" width="35.940415" height="40.219802" x="14.029792" y="11.890099">
+<style type="text/css">
+	.st0{fill-rule:evenodd;clip-rule:evenodd;fill:#E30613;}
+</style>
+<path class="st0" d="M0,272.2c0-72.5,28-140.8,79.2-192.4C130.3,28.3,198,0,270,0h623.6v138.4H270c-35.3,0-68.4,13.9-93.7,39.3  c-25.2,25.4-39,59.1-39,94.7l-0.9,232.4c-6.3,61.7-52.5,111.4-112.1,120.6L0,628.9V272.2z M0,899.2V760.7h623.6  c35.3,0,68.7-14.1,93.7-39.3c25.2-25.4,39-58.9,39-94.4l0.2-220.4c0-65.7,48.6-122.7,112.8-132.6l24.3-3.8V627  c0,72.5-28.3,140.8-79.2,192.4c-18.3,18.5-38.8,33.9-60.8,46.2c2.8,9.5,4.3,19.5,4.3,29.9c0,57.7-46.4,104.5-103.7,104.5  c-56,0-101.7-44.8-103.6-100.8h-208c-1.9,56-47.6,100.8-103.6,100.8c-56,0-101.7-44.8-103.6-100.8H0z M528.1,450.7v178.7h107.7v-352  H533.9l-87.1,113.3l-86.9-113.3H257.9v352h107.7V450.7l81.3,97.7L528.1,450.7z" />
+</svg></mask></defs><rect x="0" y="0" width="64" height="64" fill="#ffffff" mask="url(#trace-dec-preview-ink)" /></svg>

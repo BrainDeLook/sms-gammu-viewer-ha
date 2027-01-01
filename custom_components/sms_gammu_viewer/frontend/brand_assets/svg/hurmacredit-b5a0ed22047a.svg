@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#ffffff" /><svg viewBox="-13.580000 -9.600000 59.200000 59.200000" fill="none" x="0" y="0" width="512" height="512">
+  <path d="M7.6377 11.252L7.9786 3.36301L14.1013 7.08317L20.1477 2.25888L22.9628 9.44877L30.1323 9.27701L26.4683 16.2789L7.6377 11.252Z" fill="url(#paint0_radial_38_1239)" />
+  <path d="M9.78795 3.25658C9.54289 4.16776 8.60034 4.70783 7.68271 4.46286C6.76507 4.2179 6.21984 3.28066 6.4649 2.36948C6.70996 1.4583 7.65251 0.918229 8.57015 1.1632C9.48778 1.40816 10.033 2.3454 9.78795 3.25658Z" fill="url(#paint1_radial_38_1239)" />
+  <path d="M21.9569 2.15239C21.7118 3.06357 20.7693 3.60364 19.8517 3.35868C18.934 3.11371 18.3888 2.17647 18.6338 1.26529C18.8789 0.354113 19.8215 -0.185958 20.7391 0.059008C21.6567 0.303974 22.202 1.24121 21.9569 2.15239Z" fill="url(#paint2_radial_38_1239)" />
+  <path d="M31.9413 9.17046C31.6962 10.0816 30.7537 10.6217 29.836 10.3767C28.9184 10.1318 28.3732 9.19454 28.6182 8.28336C28.8633 7.37218 29.8058 6.83211 30.7235 7.07707C31.6411 7.32204 32.1863 8.25928 31.9413 9.17046Z" fill="url(#paint3_radial_38_1239)" />
+  <g filter="url(#filter0_i_38_1239)">
+    <path d="M29.116 25.7675C27.0047 33.6177 17.9667 41.7675 10.0873 39.664C2.20787 37.5606 -1.52919 26.0005 0.58209 18.1503C2.69338 10.3002 9.71937 9.63141 17.5988 11.7349C25.4782 13.8383 31.2273 17.9174 29.116 25.7675Z" fill="url(#paint4_radial_38_1239)" />
+  </g>
+  <defs>
+    <filter id="filter0_i_38_1239" x="0" y="10.709" width="29.5566" height="29.2911" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feFlood flood-opacity="0" result="BackgroundImageFix" />
+      <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape" />
+      <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha" />
+      <feOffset />
+      <feGaussianBlur stdDeviation="3" />
+      <feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1" />
+      <feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 0.9 0 0 0 0 0 0 0 0 1 0" />
+      <feBlend mode="normal" in2="shape" result="effect1_innerShadow_38_1239" />
+    </filter>
+    <radialGradient id="paint0_radial_38_1239" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(18.9095 5.3659) rotate(114.098) scale(10.6875 24.0923)">
+      <stop stop-color="#5ED30A" />
+      <stop offset="1" stop-color="#3C8D02" />
+    </radialGradient>
+    <radialGradient id="paint1_radial_38_1239" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(8.50197 1.41707) rotate(105.053) scale(3.9426 8.32793)">
+      <stop stop-color="#5ED30A" />
+      <stop offset="1" stop-color="#3C8D02" />
+    </radialGradient>
+    <radialGradient id="paint2_radial_38_1239" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(20.6712 0.312847) rotate(105.053) scale(3.9426 8.32793)">
+      <stop stop-color="#5ED30A" />
+      <stop offset="1" stop-color="#3C8D02" />
+    </radialGradient>
+    <radialGradient id="paint3_radial_38_1239" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(30.6553 7.33088) rotate(105.053) scale(3.9426 8.32793)">
+      <stop stop-color="#5ED30A" />
+      <stop offset="1" stop-color="#3C8D02" />
+    </radialGradient>
+    <radialGradient id="paint4_radial_38_1239" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(13.7557 16.7469) rotate(110.81) scale(21.3184 21.4771)">
+      <stop stop-color="#FD8601" />
+      <stop offset="1" stop-color="#E12F00" />
+    </radialGradient>
+  </defs>
+</svg></svg>

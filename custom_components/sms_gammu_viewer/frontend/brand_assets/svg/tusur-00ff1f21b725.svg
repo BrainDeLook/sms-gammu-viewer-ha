@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><rect width="512" height="512" style="fill:#3c388d"/><g transform="translate(256 256) scale(1) translate(-256 -246.016)"><defs><mask id="sqAlpha" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><svg:svg xmlns:svg="http://www.w3.org/2000/svg" viewBox="0 4.487805 215 37.02439" x="95.453393" y="96.742145" width="1849.615283" height="318.51571" overflow="hidden"><svg:svg width="215" height="46" viewBox="0 0 215 46" fill="none">
+<svg:g clip-path="url(#clip0_8_32)">
+<svg:path fill-rule="evenodd" clip-rule="evenodd" d="M23.0747 41L23.1281 12.5817H37.3361V5H0V12.5817H14.208V41H23.0747Z" fill="#3C388D" />
+</svg:g>
+<svg:defs>
+<svg:clipPath id="clip0_8_32">
+<svg:rect width="215" height="46" />
+</svg:clipPath>
+</svg:defs>
+</svg:svg></svg:svg></mask></defs><rect width="512" height="512" style="fill:#fff" mask="url(#sqAlpha)"/></g></svg>

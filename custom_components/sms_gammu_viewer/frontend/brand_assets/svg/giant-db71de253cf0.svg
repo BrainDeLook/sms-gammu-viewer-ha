@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><rect x="0" y="0" width="512" height="512" fill="#06038d" /><g><defs><filter id="traceg3ink78c3747e56" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0" /></filter></defs><g filter="url(#traceg3ink78c3747e56)"><svg viewBox="0 0 100 100" width="512" height="512" x="0" y="0"><svg width="100" height="100" viewBox="0.0 0.0 16.0 16.0" x="0" y="0">
+  <style>
+    #logo {
+      fill: #06038d;
+    }
+    @media (prefers-color-scheme: dark) {
+      #logo {
+        fill: #ffffff;
+      }
+    }
+  </style>
+  <path id="logo" d="M6.75308 5.45981L7.97295 8.63792L7.97419 8.63667C7.9866 8.67018 8.03128 8.68011 8.05734 8.65529L10.6075 6.23045C10.6472 6.19322 10.7105 6.23541 10.6907 6.28629L8.04865 13.1674C8.03252 13.2109 7.97047 13.2109 7.9531 13.1674L4.15326 3.26951C4.14085 3.236 4.16567 3.20001 4.20166 3.20001H11.8013C11.8373 3.20001 11.8621 3.236 11.8497 3.26951L11.0481 5.35681C11.0406 5.37666 11.0208 5.39032 10.9997 5.39032H6.80148C6.76549 5.39032 6.74067 5.4263 6.75308 5.45981Z" />
+</svg></svg></g></g></svg>

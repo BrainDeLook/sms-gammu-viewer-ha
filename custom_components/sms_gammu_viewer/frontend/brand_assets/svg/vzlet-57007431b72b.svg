@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="0" y="0" width="100" height="100" fill="#ffffff" /><svg viewBox="0 0 128 128" width="75.505028" height="75.505028" x="12.247486" y="12.247486"><svg viewBox="0 0 64 64" width="128.0000000" height="128.0000000" x="0.0000000" y="0.0000000">
+    <title>Взлёт</title>
+    <defs>
+        <linearGradient id="fold" x1="56" y1="14" x2="26" y2="49" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#1d1e1c" stop-opacity="0" />
+            <stop offset="1" stop-color="#000" stop-opacity=".35" />
+        </linearGradient>
+    </defs>
+    <rect width="64" height="64" rx="14" fill="#fff" />
+    <path d="M59 17 41 47H23L41 17Z" fill="#e32213" />
+    <path d="M59 17 41 47H23L41 17Z" fill="url(#fold)" />
+    <path d="M5 17 23 47H41L23 17Z" fill="#e32213" />
+</svg></svg></svg>

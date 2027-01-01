@@ -1,0 +1,22 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" version="1.1" style="shape-rendering:geometricPrecision; text-rendering:geometricPrecision; image-rendering:optimizeQuality; fill-rule:evenodd; clip-rule:evenodd" viewBox="-1.267933 -1.266776 953.485867 273.623551">
+ <defs>
+  <style type="text/css">
+   
+    .fil0 {fill:#1C1C1C}
+    .fil1 {fill:#E33A35;fill-rule:nonzero}
+   
+  </style>
+ </defs>
+ <g id="Слой_x0020_1">
+  <metadata id="CorelCorpID_0Corel-Layer" />
+  <polygon class="fil0" points="129.56,69.14 129.56,94.58 170.28,94.58 170.28,205.95 217.2,205.95 217.2,94.58 257.9,94.58 257.9,69.14 " />
+  <path class="fil0" d="M55.99 69.75l-55.99 136.8 25.46 -0.1 10.6 -25.33 55.95 0 9.91 25.33 52.77 0 -56.36 -136.7 -42.39 0 0.05 0zm8.86 42.39l17.09 43.6 -35.34 0 18.25 -43.6z" />
+  <polygon class="fil0" points="515.8,69.14 550.76,129.39 584.03,69.14 630.96,69.14 630.96,205.12 581.35,205.12 581.35,123.91 533.68,207.16 491.55,133.29 491.55,205.95 467.29,205.95 467.29,69.14 " />
+  <path class="fil0" d="M696.09 69.14l-55.99 136.8 25.46 -0.1 10.6 -25.33 55.95 0 9.91 25.33 52.77 0 -56.31 -136.71 -42.33 0 -0.06 0zm8.86 42.39l17.09 43.6 -35.34 0 18.19 -43.6 0.05 0z" />
+  <polygon class="fil1" points="349.93,0 195.38,271.09 362.74,178.93 344.7,146.11 311.72,160.15 344.58,93.73 408.98,206.71 460.72,206.69 " />
+  <polygon class="fil0" points="859.78,123.54 859.78,69.15 809.79,69.15 809.79,205.95 859.78,205.95 " />
+  <polygon class="fil0" points="902.71,205.95 950.95,205.95 950.95,69.15 902.71,69.15 " />
+  <polygon class="fil0" points="839.79,149.75 917.74,149.75 917.74,125.33 839.79,125.33 " />
+ </g>
+</svg>

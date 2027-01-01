@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><rect x="0" y="0" width="512" height="512" fill="#000000" /><g><defs><filter id="traceg3ink3bb4614b9a" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0" /></filter></defs><g filter="url(#traceg3ink3bb4614b9a)"><svg viewBox="0 0 64 64" x="0" y="0" width="512" height="512"><svg xml:space="preserve" width="40.813105" height="35.263613" version="1.0" style="shape-rendering:geometricPrecision; text-rendering:geometricPrecision; image-rendering:optimizeQuality; fill-rule:evenodd; clip-rule:evenodd" viewBox="0 0 2137.92 1847.22" x="11.593448" y="14.368194">
+ <defs>
+  <style type="text/css">
+   
+    .fil0 {fill:black;fill-rule:nonzero}
+   
+  </style>
+ </defs>
+ <g id="Слой_x0020_1">
+  <metadata id="CorelCorpID_0Corel-Layer" />
+  <path class="fil0" d="M163.53 266.5c142.84,240.07 209.46,532.82 199.86,878.15l320.99 -575.34 -163.53 -278.57 1459.59 0 157.48 -290.74 -2137.92 0 163.53 266.5zm1641.3 327.04l-778.27 0 -154.44 275.56 430.01 0 -227.12 393.68 -51.48 -69.65 -60.02 0 -273.07 0c145.03,237.38 242.8,397.33 399.7,654.1 240.6,-422.07 466.09,-817.64 714.68,-1253.69z" />
+ </g>
+</svg></svg></g></g></svg>

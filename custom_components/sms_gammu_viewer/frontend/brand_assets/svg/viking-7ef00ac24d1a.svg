@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" width="120" height="120" version="1.1" style="shape-rendering:geometricPrecision; text-rendering:geometricPrecision; image-rendering:optimizeQuality; fill-rule:evenodd; clip-rule:evenodd" viewBox="0 0 120 120">
+ <defs>
+  <style type="text/css">
+   
+    .fil0 {fill:#21ACB2}
+    .fil1 {fill:#FEFEFE;fill-rule:nonzero}
+   
+  </style>
+ </defs>
+ <g id="Layer_x0020_1">
+  <metadata id="CorelCorpID_0Corel-Layer" />
+  <rect class="fil0" width="120" height="120" />
+  <polygon class="fil1" points="30.1,30.99 51.89,74 53.43,74 64.35,52.52 64.35,52.52 88.7,44.18 66.18,89.01 39.22,89.01 10,30.99 " />
+  <polygon class="fil1" points="66.16,49.17 76.55,30.99 119.54,30.99 " />
+ </g>
+</svg>

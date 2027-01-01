@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192"><svg xmlns="http://www.w3.org/2000/svg" width="192" height="183" xml:space="preserve" version="1.1" viewBox="0 0 128 122" x="0" y="4.5">
+ <g class="layer">
+  <title>Layer 1</title>
+  <g transform="matrix(1.2 0 0 1.2 64.48 64.48)" id="svg_1">
+   <polygon points="-50.40000277757645,-50 -50.40000277757645,50 49.59999722242355,50 49.59999722242355,-50 " id="svg_2" fill="#ffffff" />
+  </g>
+  <g transform="matrix(1.24 0 0 1.24 64 64)" id="svg_3">
+   <path stroke-linecap="round" id="svg_4" fill-rule="evenodd" fill="#E41F25" d="m-51.64473,-51.81806l103.24,0l0,99.13l-103.24,0l0,-99.13l0,0zm51.71,88.32l28.02,-67.44c7.51,7.3 12.18,17.48 12.18,28.73c0,22.07 -18,40.07 -40.07,40.07s-40.07,-18 -40.07,-40.07c0,-11.16 4.61,-21.28 12.01,-28.56l27.93,67.27l0,0zm6.04,-21.82l0,-47.26l19.63,0l0,-11.61l-50.99,0l0,11.61l18.38,0l0,47.26l12.98,0l0,0z" />
+  </g>
+ </g>
+
+</svg></svg>

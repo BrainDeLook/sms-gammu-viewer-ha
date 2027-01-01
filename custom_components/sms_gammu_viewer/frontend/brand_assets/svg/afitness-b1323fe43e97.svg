@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="app-background" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="3" gradientTransform="translate(334.615 209.389) rotate(-16.282) scale(175.937 179.139)">
+      <stop offset="0.000000" stop-color="#3b3b3b" />
+      <stop offset="0.083333" stop-color="#3a3a3a" />
+      <stop offset="0.166667" stop-color="#343434" />
+      <stop offset="0.250000" stop-color="#2d2d2d" />
+      <stop offset="0.333333" stop-color="#242424" />
+      <stop offset="0.416667" stop-color="#1b1b1b" />
+      <stop offset="0.500000" stop-color="#131313" />
+      <stop offset="0.583333" stop-color="#0d0d0d" />
+      <stop offset="0.666667" stop-color="#080808" />
+      <stop offset="0.750000" stop-color="#050505" />
+      <stop offset="0.833333" stop-color="#030303" />
+      <stop offset="0.916667" stop-color="#010101" />
+      <stop offset="1.000000" stop-color="#010101" />
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#app-background)" />
+  <path fill="#fff" transform="translate(116 122) scale(5.395)" d="M51.641,41.959l-.807-1.394a.072.072,0,0,0-.073-.073L43.938,28.608h0L29.194,2.934,27.8.513A1.018,1.018,0,0,0,26.92,0H24.94a1.018,1.018,0,0,0-.88.513L23.472,1.54,1.759,39.171.146,41.959a.985.985,0,0,0,.367,1.394l2.347,1.32a.881.881,0,0,0,1.027,0l.66-.367c.073,0,.073,0,.073-.073.073,0,.073,0,.147-.073l20.1-11.59,3.008,5.208A2.749,2.749,0,0,0,31.615,38.8l8.876-5.135,5.428,9.463c.073.073.073.147.147.22l.734,1.32a1,1,0,0,0,1.394.367l1.467-.88h0l1.467-.88A.87.87,0,0,0,51.641,41.959ZM31.321,32.643l-3.008-5.208a2.779,2.779,0,0,0-1.687-1.32,2.71,2.71,0,0,0-2.127.293L10.929,34.257,25.893,8.289,37.777,28.9Z" />
+</svg>

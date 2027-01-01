@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><rect width="512" height="512" style="fill:#3372b8"/><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" x="17.399275236649004" y="17.399275236649004" width="477.201449526702" height="477.201449526702"><rect x="0" y="0" width="100" height="100" fill="#3372b8" /><svg viewBox="0 0 100 100" x="0" y="0" width="100" height="100"><defs><mask id="g2-src-alpha" x="0" y="0" width="100" height="100" maskUnits="userSpaceOnUse" style="mask-type:alpha"><svg viewBox="0 0 100 100" x="0" y="0" width="100" height="100"><svg id="_Слой_2" version="1.1" viewBox="0 0 101.7 101.8" x="17.087552" y="17.055189" width="65.824897" height="65.889621" preserveAspectRatio="none">
+  
+  <defs>
+    <style>
+      .st0 {
+        fill: #3372b8;
+      }
+    </style>
+  </defs>
+  <g id="_Слой_1-2">
+    <polygon class="st0" points="29.7 101.8 4.2 101.8 46.6 59.4 42.4 55.2 0 97.6 0 72.1 72 0 97.5 0 55 42.4 59.3 46.7 101.7 4.3 101.7 29.7 29.7 101.8 29.7 101.8" />
+    <polygon class="st0" points="38.1 101.8 101.7 38.2 101.7 63.6 89 76.3 101.7 89 101.7 101.8 89 101.8 76.3 89 63.6 101.8 38.1 101.8 38.1 101.8" />
+    <polygon class="st0" points="0 63.6 0 25.4 8.5 33.9 14.8 27.5 0 12.7 0 0 12.8 0 27.6 14.8 33.9 8.5 25.4 0 63.6 0 0 63.6 0 63.6" />
+  </g>
+</svg></svg></mask></defs><rect x="0" y="0" width="100" height="100" fill="#ffffff" mask="url(#g2-src-alpha)" /></svg></svg></svg>

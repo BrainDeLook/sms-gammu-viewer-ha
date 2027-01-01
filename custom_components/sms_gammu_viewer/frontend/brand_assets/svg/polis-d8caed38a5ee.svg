@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><rect width="512" height="512" style="fill:#0073f2"/><defs><mask id="sqAlpha" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0.00000000 4.35000000 120.00000000 111.30000000" x="70.95517" y="132.691107" width="370.089661" height="343.25816" overflow="hidden"><svg viewBox="0.0 0.0 120.0 120.0" x="0.0" y="0.0" width="120.0" height="120.0"><path d="M0 44.35h40v40H0zm40-40v40h40v40h40v-80z" fill="#0073f2" /><defs>
+<clipPath id="a" />
+<clipPath id="clip0_1161_3399" />
+<clipPath id="a" /><clipPath id="b" />
+<clipPath id="a" />
+<clipPath id="a" />
+</defs>
+</svg></svg></mask></defs><rect width="512" height="512" style="fill:#fff" mask="url(#sqAlpha)"/></svg>

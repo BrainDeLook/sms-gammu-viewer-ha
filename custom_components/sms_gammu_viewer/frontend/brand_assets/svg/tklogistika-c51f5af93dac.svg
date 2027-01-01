@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0.0 0.0 32.0 32.0" width="512" height="512"><rect x="0.0" y="0.0" width="32.0" height="32.0" fill="url(#paint0_linear)" /><g transform="translate(16 16) scale(0.85582777) translate(-15.344 -16)"><g transform="translate(16.0 16.0) scale(0.83) translate(-16.0 -16.0)"><svg viewBox="0 0 32 32" width="32.0" height="32.0" x="0.0" y="0.0" overflow="hidden"><mask id="a" width="32" height="32" x="0" y="0" maskUnits="userSpaceOnUse"><circle cx="16" cy="16" r="16" fill="#fff" /></mask>
+        <g mask="url(#a)" fill="none">
+          <path stroke="#fff" stroke-linecap="round" stroke-width="2" d="M31 23H1" />
+          <path stroke="#fff" stroke-linecap="round" d="M25.5 15.5h-26" />
+          <path stroke="url(#paint1_linear)" stroke-linecap="round" stroke-width="2" d="M-1 12h16" />
+          <path stroke="#fff" stroke-width="2" d="M1 8h15.6c5.2 0 9.4 4.2 9.4 9.4v0c0 .9-.7 1.6-1.6 1.6H-1" />
+        </g>
+        <defs>
+          <linearGradient id="paint0_linear" x1="0" x2="32" y1="16" y2="16" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#FFA800" />
+            <stop offset="1" stop-color="#FF8A00" />
+          </linearGradient>
+          <linearGradient id="paint1_linear" x1="-2" x2="16" y1="13" y2="13" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#fff" />
+            <stop offset="1" stop-color="#fff" stop-opacity=".4" />
+          </linearGradient>
+        </defs>
+
+      </svg></g></g></svg>

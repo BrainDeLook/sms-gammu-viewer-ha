@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#1eb0cd" /><defs><mask id="trace-dec-preview-ink" maskUnits="userSpaceOnUse" style="mask-type:alpha"><svg width="205.17589" height="51.562528" viewBox="0 0 191 48" x="9.4587033" y="6.2187361">
+    <g fill="none" fill-rule="evenodd">
+        <path fill="#1EB0CD" d="M23.988 20.843l13.41 13.213c6.092-7.684 6.069-18.778-.358-26.546L23.988 20.843z" />
+        <path fill="#FFF" d="M15.422 35.998l5.488-5.506 5.487 5.506H15.422zm5.449-11.97l-17.327 17.7c10.398 8.345 25.083 8.053 35.07-.216L20.872 24.028z" />
+        <path fill="#1EB0CD" d="M34.064 4.578C25.757-2.067 13.622-1.466 6.016 6.304c-7.606 7.77-7.987 19.954-1.215 28.167L34.064 4.578z" />
+    </g>
+</svg></mask></defs><rect x="0" y="0" width="64" height="64" fill="#ffffff" mask="url(#trace-dec-preview-ink)" /></svg>

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100"><rect width="100" height="100" fill="#ef8516"/><g transform="translate(10.22821167 10.22821167) scale(0.79543577)"><defs><filter id="g5-ink-colour" x="-4%" y="-4%" width="108%" height="108%" color-interpolation-filters="sRGB"><feFlood flood-color="#ffffff"/><feComposite in2="SourceGraphic" operator="in"/></filter></defs><g filter="url(#g5-ink-colour)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100"><svg viewBox="0 0 180 180" width="100" height="100" x="0" y="0">
+  <defs>
+    <filter id="recolor-ink">
+      <feFlood flood-color="#EF8519" result="ink" />
+      <feComposite in="ink" in2="SourceAlpha" operator="in" />
+    </filter>
+  </defs>
+  <g filter="url(#recolor-ink)">
+    <svg viewBox="5.885417 1.176471 446.1146 138.8235" x="12.000000" y="-6.852941" width="550.588235" height="174.352941">
+      <svg width="452" height="140" viewBox="0 0 452 140" fill="none" role="img" aria-label="МС-ПАК — производство гофроупаковки, 13 лет">
+        <g transform="translate(7 24) scale(.82)">
+          <path d="M0 118.3H152V133.5H0V118.3Z" fill="#EF8519" style="fill:#EF8519 !important" />
+          <path d="M123.773 103.1H108.027V28.62L79.8 56.36V34.7L115.9 0.5L152 34.7V56.36L123.773 28.62V103.1Z" fill="#EF8519" style="fill:#EF8519 !important" />
+          <path d="M43.9729 103.1H28.2271V28.62L0 56.36V34.7L36.1 0.5L72.2 34.7V56.36L43.9729 28.62V103.1Z" fill="#EF8519" style="fill:#EF8519 !important" />
+        </g>
+      </svg>
+    </svg>
+  </g>
+</svg></svg></g></g></svg>

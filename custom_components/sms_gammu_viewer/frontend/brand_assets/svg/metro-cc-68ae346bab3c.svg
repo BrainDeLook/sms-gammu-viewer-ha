@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400"><rect width="400" height="400" fill="#1a4487" /><svg viewBox="-9.600000 -9.600000 59.200000 59.200000" fill="none" x="-140.0" y="-145.1" width="680.0" height="680.0">
+<g clip-path="url(#header-mobile-logo-svg)">
+<path d="M40 0H0V40H40V0Z" fill="#1A4487" />
+<path d="M21.6569 28L25.0097 18.561V28H30V13H23.2554L20.0195 20.5L16.7836 13H10V28H14.9903V18.561L18.3821 28H21.6569Z" fill="#FFED00" />
+</g>
+<defs>
+<clipPath id="header-mobile-logo-svg">
+<rect width="40" height="40" rx="3" fill="white" />
+</clipPath>
+</defs>
+</svg></svg>

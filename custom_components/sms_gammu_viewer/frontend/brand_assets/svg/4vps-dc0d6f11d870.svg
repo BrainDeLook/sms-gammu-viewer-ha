@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#4AAACD" /><defs><mask id="trace-mark-ink" x="0" y="0" width="100" height="100" maskUnits="userSpaceOnUse" style="mask-type:alpha"><svg viewBox="0 0 32 32" version="1.1" width="73.92" height="73.92" x="13.04" y="12.908000000000001">
+<g id="surface1">
+<path style=" stroke:none;fill-rule:nonzero;fill:rgb(30.588236%,68.627453%,85.490197%);fill-opacity:1;" d="M 25.523438 13.648438 L 30.269531 20.765625 L 25.519531 27.894531 L 19.828125 27.894531 L 22.988281 23.144531 L 1.792969 23.144531 L 1.792969 18.402344 C 1.792969 10.53125 8.175781 4.160156 16.035156 4.160156 L 16.03125 8.90625 C 10.789062 8.917969 6.550781 13.132812 6.539062 18.398438 L 22.992188 18.398438 L 19.835938 13.65625 Z M 25.523438 13.648438 " />
+</g>
+</svg></mask></defs><rect width="100" height="100" fill="#ffffff" mask="url(#trace-mark-ink)" /></svg>

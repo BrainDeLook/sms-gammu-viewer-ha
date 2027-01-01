@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" width="512" height="512"><defs id="defs19">
+    <linearGradient id="linearGradient115">
+      <stop style="stop-color:#7bb631;stop-opacity:1;" offset="0" id="stop111" />
+      <stop style="stop-color:#027e40;stop-opacity:1" offset="1" id="stop113" />
+    </linearGradient>
+    <linearGradient id="linearGradient81">
+      <stop style="stop-color:#fcfefa;stop-opacity:1" offset="0" id="stop77" />
+      <stop style="stop-color:#d6d7d6;stop-opacity:1" offset="1" id="stop79" />
+    </linearGradient>
+    <linearGradient id="linearGradient29">
+      <stop style="stop-color:#db2f7b;stop-opacity:1;" offset="0" id="stop25" />
+      <stop style="stop-color:#9b2978;stop-opacity:1" offset="1" id="stop27" />
+    </linearGradient>
+    <linearGradient xlink:href="#linearGradient29" id="linearGradient31" x1="551.09491" y1="82.48175" x2="512.40875" y2="178.10219" gradientUnits="userSpaceOnUse" gradientTransform="translate(102.18978,9.4890509)" />
+    <radialGradient xlink:href="#linearGradient81" id="radialGradient75" cx="651.54382" cy="180.39651" fx="651.54382" fy="180.39651" r="118.19141" gradientTransform="matrix(1.140098,-1.0301598,0.6597892,0.73020159,-252.35842,727.05968)" gradientUnits="userSpaceOnUse" />
+    <radialGradient xlink:href="#linearGradient115" id="radialGradient117" cx="595.62476" cy="234.32346" fx="595.62476" fy="234.32346" r="129.19727" gradientTransform="matrix(-0.97174999,-0.01129937,0.00893483,-0.76831946,1181.0843,394.06472)" gradientUnits="userSpaceOnUse" />
+  </defs><g transform="scale(1.981469 2.004116) translate(-480.292 -56.204)"><rect x="479" y="55" width="261" height="259" fill="url(#linearGradient31)"/><path fill="url(#radialGradient75)" d="M479 27.8L612.408 137.226V203.65L740 98.43V319H479Z"/><path fill="url(#radialGradient117)" d="M479 93.96L612.408 204.116V273.459L740 167.616V314H479Z"/></g></svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><rect x="0" y="0" width="512" height="512" fill="#e31e25" /><g transform="translate(256 256) scale(1) translate(-264.896 -256)"><g><defs><filter id="traceg3inkce106b1da3" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0" /></filter></defs><g filter="url(#traceg3inkce106b1da3)"><svg viewBox="31.84956 -41.48966 197.7145 197.7145" fill="none" x="0" y="0" width="512" height="512">
+<path d="M158.956 87.5788C152.751 76.2845 123.789 50.7895 65.3807 8C151.539 64.3904 187.686 90.7066 195.281 106.755C201.262 119.393 172.031 116.79 134.936 101.171C104.553 88.3785 173.573 114.184 158.956 87.5788Z" fill="#E31E25" />
+<path d="M108.163 22.0175C112.17 30.0416 143.874 48.782 169.163 68.782C109.163 30.782 93.6629 26.7531 84.1628 7.01756C81.6628 -5.48244 108.573 -0.0283031 129.163 13.5175C148.163 26.0175 95.6628 -3.01188 108.163 22.0175Z" fill="#E31E25" />
+<defs>
+<linearGradient id="paint0_linear_123_1125" x1="103" y1="5" x2="103" y2="48" gradientUnits="userSpaceOnUse">
+<stop offset="0.410526" stop-color="#666666" />
+<stop offset="1" stop-color="white" />
+</linearGradient>
+</defs>
+</svg></g></g></g></svg>

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 244.415804 244.415804" width="244.415804" height="244.415804"><rect width="244.415804" height="244.415804" fill="#ff7d00"/><g transform="translate(0 0) scale(1)"><defs><filter id="g5-ink-colour" x="-4%" y="-4%" width="108%" height="108%" color-interpolation-filters="sRGB"><feFlood flood-color="#ffffff"/><feComposite in2="SourceGraphic" operator="in"/></filter></defs><g filter="url(#g5-ink-colour)"><svg xmlns="http://www.w3.org/2000/svg" id="_Слой_1" data-name="Слой 1" version="1.1" viewBox="-39.634995 -67.733934 244.415804 244.415804" width="244.415804" height="244.415804">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: #000;
+      }
+
+      .cls-1, .cls-2 {
+        stroke-width: 0px;
+      }
+
+      .cls-2 {
+        fill: #ff7d00;
+      }
+    </style>
+  </defs>
+  <g>
+    </g>
+  <g>
+    <path class="cls-2" d="M83.84,109.07h-33.13c-3.64,0-6.15-3.64-4.86-7.04L88.65,3.6c.77-2.02,2.7-3.36,4.86-3.36h33.13c3.64,0,6.15,3.64,4.86,7.04l-42.8,98.43c-.77,2.02-2.7,3.36-4.86,3.36Z" />
+    <path class="cls-2" d="M18.74,109.07H4.42c-3.09,0-5.22-3.09-4.12-5.98L43.44,3.75c.8-2.11,2.82-3.5,5.07-3.5h14.33c3.09,0,5.22,3.09,4.12,5.98L23.81,105.57c-.8,2.11-2.82,3.5-5.07,3.5Z" />
+    <path class="cls-2" d="M117.29,109.2l-4.33-.04c-3.09,0-5.22-3.09-4.12-5.98L152.23,3.18c.65-1.71,2.29-2.85,4.12-2.85h4.28c3.47,0,5.28,3,4.19,5.89l-42.98,98.91c-.65,1.71-2.22,4.17-4.56,4.07Z" />
+  </g>
+</svg></g></g></svg>

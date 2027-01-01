@@ -1,0 +1,21 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400"><rect width="400" height="400" fill="#991c20" /><svg viewBox="-13.86934 -12.11823 80.23645 80.23645" x="11.7636" y="11.7636" width="376.4728" height="376.4728"><defs><mask id="g6AlphaMask" maskUnits="userSpaceOnUse" x="-13.86934" y="-12.11823" width="80.23645" height="80.23645" style="mask-type:alpha"><svg version="1.1" id="Слой_1" x="-13.86934" y="-12.11823" viewBox="-13.86934 -12.11823 80.23645 80.23645" xml:space="preserve" width="80.23645" height="80.23645">
+<style type="text/css">
+	.st0{fill:#FFFFFF;}
+	.st1{fill:url(#SVGID_1_);}
+	.st2{fill:#991C20;}
+</style>
+<g>
+	<path class="st0" d="M16.1,54.6h-5.8c-2.8,0-3.9-2.1-2.6-4.7L30,6.2c1.3-2.6,4.6-4.7,7.4-4.7h5.8c2.8,0,3.9,2.1,2.6,4.7L23.5,49.8   C22.2,52.4,18.9,54.6,16.1,54.6z" />
+	
+		<linearGradient id="SVGID_1_" gradientUnits="userSpaceOnUse" x1="7.2336" y1="28.05" x2="46.2664" y2="28.05" gradientTransform="matrix(1 0 0 1 0 -1.144409e-05)">
+		<stop offset="0" style="stop-color:#000000;stop-opacity:0.5" />
+		<stop offset="0.9115" style="stop-color:#FFFFFF;stop-opacity:0" />
+	</linearGradient>
+	<path class="st1" d="M16.1,54.6h-5.8c-2.8,0-3.9-2.1-2.6-4.7L30,6.2c1.3-2.6,4.6-4.7,7.4-4.7h5.8c2.8,0,3.9,2.1,2.6,4.7L23.5,49.8   C22.2,52.4,18.9,54.6,16.1,54.6z" />
+	<g>
+		<path class="st2" d="M11.2,56H5.5c-2.8,0-5-2.2-5-5V5c0-2.8,2.2-5,5-5h5.8c2.8,0,5,2.2,5,5v46C16.2,53.8,14,56,11.2,56z" />
+		<path class="st2" d="M47,56h-5.8c-2.8,0-5-2.2-5-5V5c0-2.8,2.2-5,5-5H47c2.8,0,5,2.2,5,5v46C52,53.8,49.8,56,47,56z" />
+	</g>
+</g>
+</svg></mask></defs><rect x="-13.86934" y="-12.11823" width="80.23645" height="80.23645" fill="#ffffff" mask="url(#g6AlphaMask)" /></svg></svg>

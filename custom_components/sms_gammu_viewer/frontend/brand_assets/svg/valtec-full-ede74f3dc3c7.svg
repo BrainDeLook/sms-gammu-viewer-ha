@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0.5807292 1.162791 222.4193 47.67442"><svg version="1.1" viewBox="0 0 223 50" xml:space="preserve" width="223" height="50">
+<desc>Created with Fabric.js 3.6.6</desc>
+<defs>
+</defs>
+<g transform="matrix(0.54 0 0 0.54 111.46 25.04)">
+<g>
+		<g transform="matrix(1.33 0 0 -1.33 -199.28 37.56)" id="path262">
+<path style="stroke-dasharray: none;  stroke-dashoffset: 0;  stroke-miterlimit: 4" transform=" translate(31.57, 408.24)" d="m -33.66 -403.56 l 0 -4.81 l -0.04 -2.27 l 0.04 0 l 0.65 1.36 l 3.16 5.72 l 2.19 0 l 0 -9.35 l -1.83 0 l 0 4.82 l 0.04 2.26 l -0.04 0 l -0.62 -1.42 l -3.19 -5.66 l -2.19 0 l 0 9.35 l 1.83 0 z" stroke-linecap="round" stroke="none" stroke-width="1" stroke-linejoin="miter" fill="rgb(43,43,42)" fill-rule="nonzero" opacity="1" />
+</g>
+		<g transform="matrix(1.33 0 0 -1.33 -178.17 37.56)" id="path266">
+<path style="stroke-dasharray: none;  stroke-dashoffset: 0;  stroke-miterlimit: 4" transform=" translate(19.77, 408.24)" d="m -21.6 -403.56 l 0 -3.77 l 3.66 0 l 0 3.77 l 1.84 0 l 0 -9.35 l -1.84 0 l 0 4.05 l -3.66 0 l 0 -4.05 l -1.83 0 l 0 9.35 l 1.83 0 z" stroke-linecap="round" stroke="none" stroke-width="1" stroke-linejoin="miter" fill="rgb(43,43,42)" fill-rule="nonzero" opacity="1" />
+</g>
+		<g transform="matrix(1.33 0 0 -1.33 -155.09 37.56)" id="path270">
+<path style="stroke-dasharray: none;  stroke-dashoffset: 0;  stroke-miterlimit: 4" transform=" translate(7.47, 408.24)" d="m -6.56 -403.56 l 0 -4 l 0.04 0 l 3.03 4 l 2.18 0 l -3.51 -4.24 l 3.56 -5.11 l -2.32 0 l -2.94 4.65 l -0.04 0 l 0 -4.65 l -1.83 0 l 0 4.65 l -0.04 0 l -2.94 -4.65 l -2.32 0 l 3.56 5.11 l -3.51 4.24 l 2.18 0 l 3.03 -4 l 0.04 0 l 0 4 l 1.83 0 z" stroke-linecap="round" stroke="none" stroke-width="1" stroke-linejoin="miter" fill="rgb(43,43,42)" fill-rule="nonzero" opacity="1" />
+</g>
+		<g transform="matrix(1.33 0 0 -1.33 -133.29 37.56)" id="path274">
+<path style="stroke-dasharray: none;  stroke-dashoffset: 0;  stroke-miterlimit: 4" transform=" translate(-4.35, 408.23)" d="m 7.04 -403.56 l 0 -1.66 l -3.56 0 l 0 -2.11 l 3.24 0 l 0 -1.53 l -3.24 0 l 0 -2.4 l 3.56 0 l 0 -1.65 l -5.39 0 l 0 9.35 l 5.39 0 z" stroke-linecap="round" stroke="none" stroke-width="1" stroke-linejoin="miter" fill="rgb(43,43,42)" fill-rule="nonzero" opacity="1" />
+</g>
+		<g transform="matrix(1.33 0 0 -1.33 -114.15 37.56)" id="path278">
+<path style="stroke-dasharray: none;  stroke-dashoffset: 0;  stroke-miterlimit: 4" transform=" translate(-16.25, 408.24)" d="m 14.41 -403.56 l 0 -3.77 l 3.66 0 l 0 3.77 l 1.84 0 l 0 -9.35 l -1.84 0 l 0 4.05 l -3.66 0 l 0 -4.05 l -1.83 0 l 0 9.35 l 1.83 0 z" stroke-linecap="round" stroke="none" stroke-width="1" stroke-linejoin="miter" fill="rgb(43,43,42)" fill-rule="nonzero" opacity="1" />
+</g>
+		<g transform="matrix(1.33 0 0 -1.33 -94.68 37.56)" id="path282">
+<path style="stroke-dasharray: none;  stroke-dashoffset: 0;  stroke-miterlimit: 4" transform=" translate(-26.07, 408.23)" d="m 28.76 -403.56 l 0 -1.66 l -3.56 0 l 0 -2.11 l 3.24 0 l 0 -1.53 l -3.24 0 l 0 -2.4 l 3.56 0 l 0 -1.65 l -5.39 0 l 0 9.35 l 5.39 0 z" stroke-linecap="round" stroke="none" stroke-width="1" stroke-linejoin="miter" fill="rgb(43,43,42)" fill-rule="nonzero" opacity="1" />
+</g>
+		<g transform="matrix(1.33 0 0 -1.33 -76.33 37.57)" id="path286">
+<path style="stroke-dasharray: none;  stroke-dashoffset: 0;  stroke-miterlimit: 4" transform=" translate(-37.16, 400.59)" d="m 36.76 -400.28 c 1.11 0 1.54 0.79 1.54 1.5 c 0 0.77 -0.48 1.4 -1.54 1.4 l -0.84 0 l 0 -2.9 l 0.84 0 z m 0 4.37 c 3.27 0 3.47 -2.34 3.47 -2.93 c 0 -1.23 -0.83 -2.91 -3.14 -2.91 l -1.17 0 l 0 -3.52 l -1.83 0 l 0 9.36 l 2.67 0 z" stroke-linecap="round" stroke="none" stroke-width="1" stroke-linejoin="miter" fill="rgb(43,43,42)" fill-rule="nonzero" opacity="1" />
+</g>
+		<g transform="matrix(1.33 0 0 -1.33 -56.87 37.56)" id="path290">
+<path style="stroke-dasharray: none;  stroke-dashoffset: 0;  stroke-miterlimit: 4" transform=" translate(-48.47, 408.24)" d="m 46.63 -403.56 l 0 -3.77 l 3.66 0 l 0 3.77 l 1.84 0 l 0 -9.35 l -1.84 0 l 0 4.05 l -3.66 0 l 0 -4.05 l -1.83 0 l 0 9.35 l 1.83 0 z" stroke-linecap="round" stroke="none" stroke-width="1" stroke-linejoin="miter" fill="rgb(43,43,42)" fill-rule="nonzero" opacity="1" />
+</g>
+		<g transform="matrix(1.33 0 0 -1.33 -35.75 37.57)" id="path294">
+<path style="stroke-dasharray: none;  stroke-dashoffset: 0;  stroke-miterlimit: 4" transform=" translate(-59.57, 398.25)" d="m 60.84 -399.28 l -1.33 3.82 l -0.02 0 l -1.25 -3.82 l 2.6 0 z m -0.22 5.71 l 3.59 -9.36 l -2.07 0 l -0.76 2.1 l -3.73 0 l -0.76 -2.1 l -1.96 0 l 3.6 9.36 l 2.09 0 z" stroke-linecap="round" stroke="none" stroke-width="1" stroke-linejoin="miter" fill="rgb(43,43,42)" fill-rule="nonzero" opacity="1" />
+</g>
+		<g transform="matrix(1.33 0 0 -1.33 -15.52 37.57)" id="path298">
+<path style="stroke-dasharray: none;  stroke-dashoffset: 0;  stroke-miterlimit: 4" transform=" translate(-70.87, 405.66)" d="m 72.47 -402.46 l -1.04 0 c -1.5 0 -1.69 -0.96 -1.69 -1.47 c 0 -1.46 1.47 -1.47 1.7 -1.47 l 1.03 0 l 0 2.94 z m 1.83 -7.88 l -1.83 0 l 0 3.47 l -1.1 0 l -1.75 -3.47 l -2.19 0 l 2.15 3.84 c -0.71 0.23 -1.78 0.89 -1.78 2.62 c 0 2.93 2.94 2.89 3.57 2.89 l 2.93 0 l 0 -9.35 z" stroke-linecap="round" stroke="none" stroke-width="1" stroke-linejoin="miter" fill="rgb(43,43,42)" fill-rule="nonzero" opacity="1" />
+</g>
+		<g transform="matrix(1.33 0 0 -1.33 16.92 37.56)" id="path302">
+<path style="stroke-dasharray: none;  stroke-dashoffset: 0;  stroke-miterlimit: 4" transform=" translate(-88.64, 392.38)" d="m 92.15 -396.76 c -0.8 -0.28 -1.61 -0.4 -2.33 -0.4 c -2.25 0 -4.7 1.32 -4.7 4.73 c 0 3.22 2.19 4.84 5.03 4.84 c 0.71 0 1.32 -0.1 2 -0.32 l -0.08 -1.61 c -0.53 0.22 -1.11 0.35 -1.79 0.35 c -2.02 0 -3.22 -1.32 -3.22 -3.23 c 0 -2.26 1.47 -3.18 3.09 -3.18 c 0.8 0 1.43 0.2 1.88 0.41 l 0.12 -1.59 z" stroke-linecap="round" stroke="none" stroke-width="1" stroke-linejoin="miter" fill="rgb(43,43,42)" fill-rule="nonzero" opacity="1" />
+</g>
+		<g transform="matrix(1.33 0 0 -1.33 37.32 37.57)" id="path306">
+<path style="stroke-dasharray: none;  stroke-dashoffset: 0;  stroke-miterlimit: 4" transform=" translate(-100.67, 398.25)" d="m 101.94 -399.28 l -1.33 3.82 l -0.02 0 l -1.25 -3.82 l 2.6 0 z m -0.22 5.71 l 3.59 -9.36 l -2.07 0 l -0.76 2.1 l -3.73 0 l -0.76 -2.1 l -1.96 0 l 3.6 9.36 l 2.09 0 z" stroke-linecap="round" stroke="none" stroke-width="1" stroke-linejoin="miter" fill="rgb(43,43,42)" fill-rule="nonzero" opacity="1" />
+</g>
+		<g transform="matrix(1.33 0 0 -1.33 58.45 37.56)" id="path310">
+<path style="stroke-dasharray: none;  stroke-dashoffset: 0;  stroke-miterlimit: 4" transform=" translate(-113.33, 408.24)" d="m 111.5 -403.56 l 0 -3.77 l 3.66 0 l 0 3.77 l 1.83 0 l 0 -9.35 l -1.83 0 l 0 4.05 l -3.66 0 l 0 -4.05 l -1.83 0 l 0 9.35 l 1.83 0 z" stroke-linecap="round" stroke="none" stroke-width="1" stroke-linejoin="miter" fill="rgb(43,43,42)" fill-rule="nonzero" opacity="1" />
+</g>
+		<g transform="matrix(1.33 0 0 -1.33 78.07 37.56)" id="path314">
+<path style="stroke-dasharray: none;  stroke-dashoffset: 0;  stroke-miterlimit: 4" transform=" translate(-123.03, 408.24)" d="m 126.55 -403.56 l 0 -1.66 l -2.6 0 l 0 -7.69 l -1.84 0 l 0 7.69 l -2.6 0 l 0 1.66 l 7.04 0 z" stroke-linecap="round" stroke="none" stroke-width="1" stroke-linejoin="miter" fill="rgb(43,43,42)" fill-rule="nonzero" opacity="1" />
+</g>
+		<g transform="matrix(1.33 0 0 -1.33 96.42 37.56)" id="path318">
+<path style="stroke-dasharray: none;  stroke-dashoffset: 0;  stroke-miterlimit: 4" transform=" translate(-133.56, 408.23)" d="m 136.25 -403.56 l 0 -1.66 l -3.56 0 l 0 -2.11 l 3.24 0 l 0 -1.53 l -3.24 0 l 0 -2.4 l 3.56 0 l 0 -1.65 l -5.39 0 l 0 9.35 l 5.39 0 z" stroke-linecap="round" stroke="none" stroke-width="1" stroke-linejoin="miter" fill="rgb(43,43,42)" fill-rule="nonzero" opacity="1" />
+</g>
+		<g transform="matrix(1.33 0 0 -1.33 115.47 37.56)" id="path322">
+<path style="stroke-dasharray: none;  stroke-dashoffset: 0;  stroke-miterlimit: 4" transform=" translate(-145.4, 408.24)" d="m 143.59 -403.56 l 1.44 -2.61 l 0.42 -0.78 l 0.04 0 l 0.41 0.78 l 1.48 2.61 l 2 0 l -2.75 -4.46 l 3.02 -4.89 l -2.16 0 l -1.73 2.96 l -0.39 0.72 l -0.04 0 l -0.39 -0.72 l -1.79 -2.96 l -2 0 l 3.02 4.89 l -2.75 4.46 l 2.17 0 z" stroke-linecap="round" stroke="none" stroke-width="1" stroke-linejoin="miter" fill="rgb(43,43,42)" fill-rule="nonzero" opacity="1" />
+</g>
+		<g transform="matrix(1.33 0 0 -1.33 136.18 37.56)" id="path326">
+<path style="stroke-dasharray: none;  stroke-dashoffset: 0;  stroke-miterlimit: 4" transform=" translate(-157.06, 408.24)" d="m 155.22 -403.56 l 0 -3.77 l 3.66 0 l 0 3.77 l 1.84 0 l 0 -9.35 l -1.84 0 l 0 4.05 l -3.66 0 l 0 -4.05 l -1.83 0 l 0 9.35 l 1.83 0 z" stroke-linecap="round" stroke="none" stroke-width="1" stroke-linejoin="miter" fill="rgb(43,43,42)" fill-rule="nonzero" opacity="1" />
+</g>
+		<g transform="matrix(1.33 0 0 -1.33 157.28 37.56)" id="path330">
+<path style="stroke-dasharray: none;  stroke-dashoffset: 0;  stroke-miterlimit: 4" transform=" translate(-168.99, 408.24)" d="m 166.9 -403.56 l 0 -4.81 l -0.04 -2.27 l 0.04 0 l 0.65 1.36 l 3.16 5.72 l 2.19 0 l 0 -9.35 l -1.83 0 l 0 4.82 l 0.03 2.26 l -0.03 0 l -0.62 -1.42 l -3.19 -5.66 l -2.19 0 l 0 9.35 l 1.83 0 z" stroke-linecap="round" stroke="none" stroke-width="1" stroke-linejoin="miter" fill="rgb(43,43,42)" fill-rule="nonzero" opacity="1" />
+</g>
+		<g transform="matrix(1.33 0 0 -1.33 178.52 37.56)" id="path334">
+<path style="stroke-dasharray: none;  stroke-dashoffset: 0;  stroke-miterlimit: 4" transform=" translate(-180.9, 408.24)" d="m 178.96 -403.56 l 0 -4 l 0.04 0 l 3.26 4 l 2.18 0 l -3.77 -4.24 l 4 -5.11 l -2.32 0 l -3.35 4.65 l -0.04 0 l 0 -4.65 l -1.83 0 l 0 9.35 l 1.83 0 z" stroke-linecap="round" stroke="none" stroke-width="1" stroke-linejoin="miter" fill="rgb(43,43,42)" fill-rule="nonzero" opacity="1" />
+</g>
+		<g transform="matrix(1.33 0 0 -1.33 198.71 37.57)" id="path338">
+<path style="stroke-dasharray: none;  stroke-dashoffset: 0;  stroke-miterlimit: 4" transform=" translate(-191.45, 398.25)" d="m 192.72 -399.28 l -1.33 3.82 l -0.02 0 l -1.25 -3.82 l 2.6 0 z m -0.22 5.71 l 3.59 -9.36 l -2.07 0 l -0.76 2.1 l -3.73 0 l -0.76 -2.1 l -1.96 0 l 3.6 9.36 l 2.09 0 z" stroke-linecap="round" stroke="none" stroke-width="1" stroke-linejoin="miter" fill="rgb(43,43,42)" fill-rule="nonzero" opacity="1" />
+</g>
+		<g transform="matrix(1.33 0 0 -1.33 174.17 -11.17)" id="path342">
+<path style="stroke-dasharray: none;  stroke-dashoffset: 0;  stroke-miterlimit: 4" transform=" translate(-177.93, 385.84)" d="m 178.07 -409.63 c 11.89 0 21.78 8.8 23.51 20.22 l -14.18 0 c -1.44 -3.75 -5.08 -7.04 -9.33 -7.04 c -5.5 0 -9.99 5.1 -9.99 10.6 c 0 5.51 4.49 10.61 9.99 10.61 c 4.25 0 7.89 -3.29 9.33 -7.04 l 14.18 0 c -1.73 11.42 -11.63 20.22 -23.51 20.22 c -13.1 0 -23.79 -10.69 -23.79 -23.79 c 0 -13.1 10.69 -23.78 23.79 -23.78" stroke-linecap="round" stroke="none" stroke-width="1" stroke-linejoin="miter" fill="rgb(200,199,199)" fill-rule="evenodd" opacity="1" />
+</g>
+		<g transform="matrix(1.33 0 0 -1.33 50.95 -11.17)" id="path346">
+<path style="stroke-dasharray: none;  stroke-dashoffset: 0;  stroke-miterlimit: 4" transform=" translate(-106.92, 387.02)" d="m 113.86 -410.13 l 0 33.39 l 13.2 0 l 0 12.83 l -40.28 0 l 0 -12.83 l 13.2 0 l 0 -33.39 l 13.88 0 z" stroke-linecap="round" stroke="none" stroke-width="1" stroke-linejoin="miter" fill="rgb(200,199,199)" fill-rule="evenodd" opacity="1" />
+</g>
+		<g transform="matrix(1 0 0 1 110.63 -33.43)" id="path348">
+<path style="stroke-dasharray: none;  stroke-dashoffset: 0;  stroke-miterlimit: 4" transform=" translate(-317.13, -13.07)" d="m 290.33 21.63 l 53.6 0 l 0 -17.12 l -53.6 0 l 0 17.12 z" stroke-linecap="round" stroke="none" stroke-width="1" stroke-linejoin="miter" fill="rgb(200,199,199)" fill-rule="nonzero" opacity="1" />
+</g>
+		<g transform="matrix(1.33 0 0 -1.33 -91.39 -11.17)" id="path352">
+<path style="stroke-dasharray: none;  stroke-dashoffset: 0;  stroke-miterlimit: 4" transform=" translate(-30.45, 387.02)" d="m 22.99 -410.13 l -19.06 46.22 l 15.02 0 l 11.51 -27.91 l 11.51 27.91 l 15.01 0 l -19.06 -46.22 l -14.93 0 z" stroke-linecap="round" stroke="none" stroke-width="1" stroke-linejoin="miter" fill="rgb(228,31,37)" fill-rule="evenodd" opacity="1" />
+</g>
+		<g transform="matrix(1.33 0 0 -1.33 -36.87 -11.17)" id="path356">
+<path style="stroke-dasharray: none;  stroke-dashoffset: 0;  stroke-miterlimit: 4" transform=" translate(-65.89, 387.02)" d="m 39.36 -410.13 l 19.06 46.22 l 0.24 0 l 14.46 0 l 0.23 0 l 19.06 -46.22 l -15.01 0 l -11.51 27.91 l -6.18 -14.97 l 9.71 0 l 0 -12.94 l -30.06 0 z" stroke-linecap="round" stroke="none" stroke-width="1" stroke-linejoin="miter" fill="rgb(228,31,37)" fill-rule="evenodd" opacity="1" />
+</g>
+		<g transform="matrix(1.33 0 0 -1.33 16.2 -11.17)" id="path360">
+<path style="stroke-dasharray: none;  stroke-dashoffset: 0;  stroke-miterlimit: 4" transform=" translate(-85.8, 387.02)" d="m 99.02 -410.13 l 0 12.81 l -12.56 0 l 0 33.41 l -13.88 0 l 0 -46.22 l 26.44 0 z" stroke-linecap="round" stroke="none" stroke-width="1" stroke-linejoin="miter" fill="rgb(228,31,37)" fill-rule="evenodd" opacity="1" />
+</g>
+		<g transform="matrix(1.33 0 0 -1.33 -170.07 -11.18)" id="path364">
+<path style="stroke-dasharray: none;  stroke-dashoffset: 0;  stroke-miterlimit: 4" transform=" translate(16.42, 412.97)" d="m -13.42 -421.25 l 0 23.12 l 9.6 0 l 0 5.68 l -24.94 0 l 0 -5.68 l 8.99 0 l 0 -23.12 l 6.35 0 z m -2.95 -10.67 l 13.71 32.99 c 3.67 -3.57 5.96 -8.55 5.96 -14.06 c 0 -10.79 -8.81 -19.6 -19.6 -19.6 c -10.8 0 -19.6 8.81 -19.6 19.6 c 0 5.46 2.25 10.41 5.87 13.98 l 13.66 -32.91 z m -25.3 43.2 l 50.5 0 l 0 -48.49 l -50.5 0 l 0 48.49 z" stroke-linecap="round" stroke="none" stroke-width="1" stroke-linejoin="miter" fill="rgb(228,31,37)" fill-rule="evenodd" opacity="1" />
+</g>
+		<g transform="matrix(1.33 0 0 -1.33 110.62 -0.04)" id="path368">
+<path style="stroke-dasharray: none;  stroke-dashoffset: 0;  stroke-miterlimit: 4" transform=" translate(-147.25, 395.37)" d="m 127.15 -410.13 l 40.19 0 l 0 12.83 l -27.36 0 l 0 3.85 l 27.36 0 l 0 12.84 l -40.19 0 l 0 -29.52 z" stroke-linecap="round" stroke="none" stroke-width="1" stroke-linejoin="miter" fill="rgb(200,199,199)" fill-rule="nonzero" opacity="1" />
+</g>
+</g>
+</g>
+</svg></svg>

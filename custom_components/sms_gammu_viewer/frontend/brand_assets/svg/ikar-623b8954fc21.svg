@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><rect width="512" height="512" style="fill:#0c9afa"/><defs><mask id="sqAlpha" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 830 88" x="-1353.445986" y="160.641302" width="1812.439174" height="192.162226" overflow="hidden"><svg width="830" height="88" viewBox="0 0 830 88" fill="none">
+<path fill-rule="evenodd" clip-rule="evenodd" d="M829.399 0.273438L702.709 87.7334H644.539L771.419 0.273438H829.399Z" fill="#0C9AFA" />
+</svg></svg></mask></defs><rect width="512" height="512" style="fill:#fff" mask="url(#sqAlpha)"/></svg>

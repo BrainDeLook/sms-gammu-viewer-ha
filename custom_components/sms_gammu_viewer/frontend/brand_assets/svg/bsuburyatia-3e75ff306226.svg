@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><rect x="0" y="0" width="512" height="512" fill="#0a264a" /><g transform="translate(256 256) scale(0.86) translate(-256 -256)"><g><defs><filter id="traceg3inkde778d88ae" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0" /></filter></defs><g filter="url(#traceg3inkde778d88ae)"><svg viewBox="0 0 100 100" width="349.05697952" height="349.05697952" x="81.47151024" y="81.47151024"><svg width="89.2857143" height="100" viewBox="0 0 25 28" fill="none" x="5.35714286" y="0" overflow="hidden">
+<style>
+@media (prefers-color-scheme: dark) { path { fill: #3498DB; } }
+@media (prefers-color-scheme: light){ path { fill: #0A264A; } }
+</style>
+<path d="M0 0H24.9697V5.40773C24.9697 8.8897 22.1182 11.7167 18.6061 11.7167H0V0Z" fill="#0A264A" />
+<path d="M18.6061 13.1592H0V28.0004H10.697V21.996C9.88121 21.683 9.30303 20.8982 9.30303 19.9789C9.30303 18.7844 10.28 17.8158 11.4848 17.8158C12.6897 17.8158 13.6667 18.7844 13.6667 19.9789C13.6667 20.8982 13.0885 21.683 12.2727 21.996V28.0004H24.9697V19.4682C24.9697 15.9838 22.1206 13.1592 18.6061 13.1592Z" fill="#0A264A" />
+</svg></svg></g></g></g></svg>

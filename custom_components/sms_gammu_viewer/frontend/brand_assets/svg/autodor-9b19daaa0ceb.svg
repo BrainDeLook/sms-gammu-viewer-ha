@@ -1,0 +1,823 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 100 100"><rect x="0" y="0" width="100" height="100" fill="#f15f22" /><svg viewBox="0 0 100 100" x="0" y="0" width="100" height="100"><defs><mask id="g2-src-alpha" x="0" y="0" width="100" height="100" maskUnits="userSpaceOnUse" style="mask-type:alpha"><svg version="1.1" viewBox="-13.062465 -39.933794 203.067588 203.067588" x="0" y="0" width="100" height="100">
+  
+  <defs>
+    <style>
+      .st0 {
+        fill: none;
+      }
+
+      .st1 {
+        fill: #ce9b46;
+      }
+
+      .st1, .st2, .st3 {
+        fill-rule: evenodd;
+      }
+
+      .st4 {
+        fill: #fff9eb;
+      }
+
+      .st5 {
+        fill: #1d1d1b;
+        mix-blend-mode: multiply;
+        opacity: .3;
+      }
+
+      .st6 {
+        fill: #e3a100;
+      }
+
+      .st7 {
+        fill: #d9d9d9;
+      }
+
+      .st8 {
+        opacity: .3;
+      }
+
+      .st8, .st9, .st10, .st11, .st12, .st13, .st14, .st15, .st16, .st17, .st18 {
+        fill: #fff;
+      }
+
+      .st9 {
+        opacity: .1;
+      }
+
+      .st10 {
+        opacity: .5;
+      }
+
+      .st11 {
+        opacity: .2;
+      }
+
+      .st12 {
+        opacity: .3;
+      }
+
+      .st13 {
+        opacity: .4;
+      }
+
+      .st14 {
+        opacity: .4;
+      }
+
+      .st15 {
+        opacity: .4;
+      }
+
+      .st16 {
+        opacity: .5;
+      }
+
+      .st17 {
+        opacity: .6;
+      }
+
+      .st19 {
+        fill: #f15f22;
+      }
+
+      .st20 {
+        fill: url(#_Безымянный_градиент_695);
+      }
+
+      .st21 {
+        fill: url(#_Безымянный_градиент_694);
+      }
+
+      .st22 {
+        fill: url(#_Безымянный_градиент_697);
+      }
+
+      .st23 {
+        fill: url(#_Безымянный_градиент_696);
+      }
+
+      .st24 {
+        fill: url(#_Безымянный_градиент_699);
+      }
+
+      .st25 {
+        fill: url(#_Безымянный_градиент_698);
+      }
+
+      .st26 {
+        fill: url(#_Безымянный_градиент_691);
+      }
+
+      .st27 {
+        fill: url(#_Безымянный_градиент_693);
+      }
+
+      .st28 {
+        fill: url(#_Безымянный_градиент_692);
+      }
+
+      .st29 {
+        fill: url(#_Безымянный_градиент_166);
+      }
+
+      .st30 {
+        fill: url(#_Безымянный_градиент_115);
+      }
+
+      .st31 {
+        fill: url(#_Безымянный_градиент_100);
+      }
+
+      .st32 {
+        fill: url(#_Безымянный_градиент_155);
+      }
+
+      .st33 {
+        fill: url(#_Безымянный_градиент_197);
+      }
+
+      .st34 {
+        isolation: isolate;
+      }
+
+      .st35 {
+        clip-path: url(#clippath-17);
+      }
+
+      .st36 {
+        clip-path: url(#clippath-19);
+      }
+
+      .st37 {
+        clip-path: url(#clippath-11);
+      }
+
+      .st38 {
+        clip-path: url(#clippath-16);
+      }
+
+      .st39 {
+        clip-path: url(#clippath-18);
+      }
+
+      .st40 {
+        clip-path: url(#clippath-10);
+      }
+
+      .st41 {
+        clip-path: url(#clippath-15);
+      }
+
+      .st42 {
+        clip-path: url(#clippath-13);
+      }
+
+      .st43 {
+        clip-path: url(#clippath-14);
+      }
+
+      .st44 {
+        clip-path: url(#clippath-12);
+      }
+
+      .st45 {
+        clip-path: url(#clippath-31);
+      }
+
+      .st46 {
+        clip-path: url(#clippath-32);
+      }
+
+      .st47 {
+        clip-path: url(#clippath-33);
+      }
+
+      .st48 {
+        clip-path: url(#clippath-34);
+      }
+
+      .st49 {
+        clip-path: url(#clippath-35);
+      }
+
+      .st50 {
+        clip-path: url(#clippath-39);
+      }
+
+      .st51 {
+        clip-path: url(#clippath-30);
+      }
+
+      .st52 {
+        clip-path: url(#clippath-36);
+      }
+
+      .st53 {
+        clip-path: url(#clippath-37);
+      }
+
+      .st54 {
+        clip-path: url(#clippath-38);
+      }
+
+      .st55 {
+        clip-path: url(#clippath-27);
+      }
+
+      .st56 {
+        clip-path: url(#clippath-29);
+      }
+
+      .st57 {
+        clip-path: url(#clippath-26);
+      }
+
+      .st58 {
+        clip-path: url(#clippath-28);
+      }
+
+      .st59 {
+        clip-path: url(#clippath-20);
+      }
+
+      .st60 {
+        clip-path: url(#clippath-21);
+      }
+
+      .st61 {
+        clip-path: url(#clippath-22);
+      }
+
+      .st62 {
+        clip-path: url(#clippath-23);
+      }
+
+      .st63 {
+        clip-path: url(#clippath-24);
+      }
+
+      .st64 {
+        clip-path: url(#clippath-25);
+      }
+
+      .st65 {
+        clip-path: url(#clippath-41);
+      }
+
+      .st66 {
+        clip-path: url(#clippath-42);
+      }
+
+      .st67 {
+        clip-path: url(#clippath-43);
+      }
+
+      .st68 {
+        clip-path: url(#clippath-40);
+      }
+
+      .st69 {
+        clip-path: url(#clippath-1);
+      }
+
+      .st70 {
+        clip-path: url(#clippath-3);
+      }
+
+      .st71 {
+        clip-path: url(#clippath-4);
+      }
+
+      .st72 {
+        clip-path: url(#clippath-2);
+      }
+
+      .st73 {
+        clip-path: url(#clippath-7);
+      }
+
+      .st74 {
+        clip-path: url(#clippath-6);
+      }
+
+      .st75 {
+        clip-path: url(#clippath-9);
+      }
+
+      .st76 {
+        clip-path: url(#clippath-8);
+      }
+
+      .st77 {
+        clip-path: url(#clippath-5);
+      }
+
+      .st78 {
+        fill: #efc561;
+      }
+
+      .st79 {
+        fill: url(#_Безымянный_градиент_1666);
+      }
+
+      .st80 {
+        fill: url(#_Безымянный_градиент_1665);
+      }
+
+      .st81 {
+        fill: url(#_Безымянный_градиент_1553);
+      }
+
+      .st82 {
+        fill: url(#_Безымянный_градиент_1551);
+      }
+
+      .st83 {
+        fill: url(#_Безымянный_градиент_1552);
+      }
+
+      .st84 {
+        fill: url(#_Безымянный_градиент_1662);
+      }
+
+      .st85 {
+        fill: url(#_Безымянный_градиент_1661);
+      }
+
+      .st86 {
+        fill: url(#_Безымянный_градиент_1664);
+      }
+
+      .st87 {
+        fill: url(#_Безымянный_градиент_1663);
+      }
+
+      .st88 {
+        fill: url(#_Безымянный_градиент_1001);
+      }
+
+      .st89 {
+        fill: url(#_Безымянный_градиент_6912);
+      }
+
+      .st90 {
+        fill: url(#_Безымянный_градиент_6914);
+      }
+
+      .st91 {
+        fill: url(#_Безымянный_градиент_6919);
+      }
+
+      .st92 {
+        fill: url(#_Безымянный_градиент_6915);
+      }
+
+      .st93 {
+        fill: url(#_Безымянный_градиент_6911);
+      }
+
+      .st94 {
+        fill: url(#_Безымянный_градиент_6917);
+      }
+
+      .st95 {
+        fill: url(#_Безымянный_градиент_6918);
+      }
+
+      .st96 {
+        fill: url(#_Безымянный_градиент_6913);
+      }
+
+      .st97 {
+        fill: url(#_Безымянный_градиент_6910);
+      }
+
+      .st98 {
+        fill: url(#_Безымянный_градиент_6916);
+      }
+
+      .st99 {
+        opacity: .5;
+      }
+
+      .st2 {
+        fill: #bc0e0d;
+      }
+
+      .st100 {
+        fill: #a97c1a;
+        stroke: #a97c1a;
+        stroke-width: .7px;
+      }
+
+      .st100, .st101 {
+        stroke-miterlimit: 10;
+      }
+
+      .st3 {
+        fill: #f3e6d3;
+      }
+
+      .st102 {
+        fill: #e8e4c6;
+      }
+
+      .st103 {
+        fill: url(#_Безымянный_градиент_69);
+      }
+
+      .st104 {
+        clip-path: url(#clippath);
+      }
+
+      .st101 {
+        fill: #e3c49e;
+        stroke: #b58218;
+        stroke-width: .3px;
+      }
+
+      .st105 {
+        fill: #ececec;
+      }
+    </style>
+    <clipPath id="clippath">
+      <polygon class="st0" points="695.5 19.2 669.7 45 695.7 24.2 695.5 19.2" />
+    </clipPath>
+    <clipPath id="clippath-1">
+      <polygon class="st0" points="697.9 26.7 670.1 47.8 669.7 45 694.8 24.9 697.9 26.7" />
+    </clipPath>
+    <clipPath id="clippath-2">
+      <polygon class="st0" points="694.9 33.3 691.8 31.4 670.1 47.8 667.8 50 694.9 33.3" />
+    </clipPath>
+    <clipPath id="clippath-3">
+      <polygon class="st0" points="695.1 37.6 669.5 49.7 667.8 50 691.5 35.4 695.1 37.6" />
+    </clipPath>
+    <clipPath id="clippath-4">
+      <polygon class="st0" points="695.2 42.3 691.5 39.2 669.5 49.7 668.2 51.6 695.2 42.3" />
+    </clipPath>
+    <clipPath id="clippath-5">
+      <polygon class="st0" points="695.5 19.2 669.7 45 690.5 19 695.5 19.2" />
+    </clipPath>
+    <clipPath id="clippath-6">
+      <polygon class="st0" points="688 16.8 666.9 44.6 669.7 45 689.8 19.9 688 16.8" />
+    </clipPath>
+    <clipPath id="clippath-7">
+      <polygon class="st0" points="681.4 19.8 683.3 22.9 666.9 44.6 664.7 46.9 681.4 19.8" />
+    </clipPath>
+    <clipPath id="clippath-8">
+      <polygon class="st0" points="677.1 19.6 665 45.2 664.7 46.9 679.3 23.2 677.1 19.6" />
+    </clipPath>
+    <clipPath id="clippath-9">
+      <polygon class="st0" points="672.4 19.5 675.4 23.1 665 45.2 663.1 46.5 672.4 19.5" />
+    </clipPath>
+    <clipPath id="clippath-10">
+      <polygon class="st0" points="616.5 19.2 642.4 45 621.5 19 616.5 19.2" />
+    </clipPath>
+    <clipPath id="clippath-11">
+      <polygon class="st0" points="624.1 16.8 645.2 44.6 642.4 45 622.3 19.9 624.1 16.8" />
+    </clipPath>
+    <clipPath id="clippath-12">
+      <polygon class="st0" points="630.7 19.8 628.7 22.9 645.2 44.6 647.3 46.9 630.7 19.8" />
+    </clipPath>
+    <clipPath id="clippath-13">
+      <polygon class="st0" points="634.9 19.6 647 45.2 647.3 46.9 632.7 23.2 634.9 19.6" />
+    </clipPath>
+    <clipPath id="clippath-14">
+      <polygon class="st0" points="639.7 19.5 636.6 23.1 647 45.2 648.9 46.5 639.7 19.5" />
+    </clipPath>
+    <clipPath id="clippath-15">
+      <polygon class="st0" points="616.5 19.2 642.4 45 616.3 24.2 616.5 19.2" />
+    </clipPath>
+    <clipPath id="clippath-16">
+      <polygon class="st0" points="614.1 26.7 641.9 47.8 642.4 45 617.3 24.9 614.1 26.7" />
+    </clipPath>
+    <clipPath id="clippath-17">
+      <polygon class="st0" points="617.2 33.3 620.3 31.4 641.9 47.8 644.3 50 617.2 33.3" />
+    </clipPath>
+    <clipPath id="clippath-18">
+      <polygon class="st0" points="616.9 37.6 642.6 49.7 644.3 50 620.5 35.4 616.9 37.6" />
+    </clipPath>
+    <clipPath id="clippath-19">
+      <polygon class="st0" points="616.9 42.3 620.5 39.2 642.6 49.7 643.9 51.6 616.9 42.3" />
+    </clipPath>
+    <clipPath id="clippath-20">
+      <polygon class="st0" points="616.5 97.8 642.4 71.9 616.3 92.8 616.5 97.8" />
+    </clipPath>
+    <clipPath id="clippath-21">
+      <polygon class="st0" points="614.1 90.2 641.9 69.1 642.4 71.9 617.3 92 614.1 90.2" />
+    </clipPath>
+    <clipPath id="clippath-22">
+      <polygon class="st0" points="617.2 83.6 620.3 85.5 641.9 69.1 644.3 66.9 617.2 83.6" />
+    </clipPath>
+    <clipPath id="clippath-23">
+      <polygon class="st0" points="616.9 79.4 642.6 67.3 644.3 66.9 620.5 81.5 616.9 79.4" />
+    </clipPath>
+    <clipPath id="clippath-24">
+      <polygon class="st0" points="616.9 74.6 620.5 77.7 642.6 67.3 643.9 65.3 616.9 74.6" />
+    </clipPath>
+    <clipPath id="clippath-25">
+      <polygon class="st0" points="616.5 97.8 642.4 71.9 621.5 97.9 616.5 97.8" />
+    </clipPath>
+    <clipPath id="clippath-26">
+      <polygon class="st0" points="624.1 100.1 645.2 72.3 642.4 71.9 622.3 97 624.1 100.1" />
+    </clipPath>
+    <clipPath id="clippath-27">
+      <polygon class="st0" points="630.7 97.1 628.7 94 645.2 72.3 647.3 70 630.7 97.1" />
+    </clipPath>
+    <clipPath id="clippath-28">
+      <polygon class="st0" points="634.9 97.3 647 71.7 647.3 70 632.7 93.8 634.9 97.3" />
+    </clipPath>
+    <clipPath id="clippath-29">
+      <polygon class="st0" points="639.7 97.4 636.6 93.8 647 71.7 648.9 70.4 639.7 97.4" />
+    </clipPath>
+    <clipPath id="clippath-30">
+      <polygon class="st0" points="695.5 97.8 669.7 71.9 690.5 97.9 695.5 97.8" />
+    </clipPath>
+    <clipPath id="clippath-31">
+      <polygon class="st0" points="688 100.1 666.9 72.3 669.7 71.9 689.8 97 688 100.1" />
+    </clipPath>
+    <clipPath id="clippath-32">
+      <polygon class="st0" points="681.4 97.1 683.3 94 666.9 72.3 664.7 70 681.4 97.1" />
+    </clipPath>
+    <clipPath id="clippath-33">
+      <polygon class="st0" points="677.1 97.3 665 71.7 664.7 70 679.3 93.8 677.1 97.3" />
+    </clipPath>
+    <clipPath id="clippath-34">
+      <polygon class="st0" points="672.4 97.4 675.4 93.8 665 71.7 663.1 70.4 672.4 97.4" />
+    </clipPath>
+    <clipPath id="clippath-35">
+      <polygon class="st0" points="695.5 97.8 669.7 71.9 695.7 92.8 695.5 97.8" />
+    </clipPath>
+    <clipPath id="clippath-36">
+      <polygon class="st0" points="697.9 90.2 670.1 69.1 669.7 71.9 694.8 92 697.9 90.2" />
+    </clipPath>
+    <clipPath id="clippath-37">
+      <polygon class="st0" points="694.9 83.6 691.8 85.5 670.1 69.1 667.8 66.9 694.9 83.6" />
+    </clipPath>
+    <clipPath id="clippath-38">
+      <polygon class="st0" points="695.1 79.4 669.5 67.3 667.8 66.9 691.5 81.5 695.1 79.4" />
+    </clipPath>
+    <clipPath id="clippath-39">
+      <polygon class="st0" points="695.2 74.6 691.5 77.7 669.5 67.3 668.2 65.3 695.2 74.6" />
+    </clipPath>
+    <linearGradient id="_Безымянный_градиент_166" data-name="Безымянный градиент 166" x1="676.7" y1="39.3" x2="684.2" y2="44.9" gradientUnits="userSpaceOnUse">
+      <stop offset=".2" stop-color="#b1b1b1" />
+      <stop offset=".2" stop-color="#b7b7b7" />
+      <stop offset=".4" stop-color="#ddd" />
+      <stop offset=".5" stop-color="#ececec" />
+      <stop offset=".5" stop-color="#e1e1e1" />
+      <stop offset=".7" stop-color="#c5c5c5" />
+      <stop offset=".8" stop-color="#b1b1b1" />
+    </linearGradient>
+    <linearGradient id="_Безымянный_градиент_1661" data-name="Безымянный градиент 166" x1="670.3" y1="38.4" x2="676.7" y2="32.8" xlink:href="#_Безымянный_градиент_166" />
+    <linearGradient id="_Безымянный_градиент_1662" data-name="Безымянный градиент 166" x1="636.3" y1="37" x2="641.1" y2="30.7" xlink:href="#_Безымянный_градиент_166" />
+    <linearGradient id="_Безымянный_градиент_1663" data-name="Безымянный градиент 166" x1="628" y1="40.8" x2="636.2" y2="40.8" xlink:href="#_Безымянный_градиент_166" />
+    <linearGradient id="_Безымянный_градиент_1664" data-name="Безымянный градиент 166" x1="629.3" y1="74.9" x2="636.5" y2="81.4" xlink:href="#_Безымянный_градиент_166" />
+    <linearGradient id="_Безымянный_градиент_1665" data-name="Безымянный градиент 166" x1="636.2" y1="77.5" x2="642.4" y2="89.8" xlink:href="#_Безымянный_градиент_166" />
+    <linearGradient id="_Безымянный_градиент_1666" data-name="Безымянный градиент 166" x1="670.9" y1="85.8" x2="685.9" y2="73.7" xlink:href="#_Безымянный_градиент_166" />
+    <radialGradient id="_Безымянный_градиент_197" data-name="Безымянный градиент 197" cx="675" cy="83.6" fx="675" fy="83.6" r="3.1" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ececec" />
+      <stop offset=".4" stop-color="#c5c5c5" />
+      <stop offset=".8" stop-color="#a2a2a2" />
+    </radialGradient>
+    <clipPath id="clippath-40">
+      <path class="st0" d="M639.4,11.2h34.3c1.3,0,2.3,1.3,1.9,2.6l-19,58.3-19-58.3c-.4-1.3.5-2.6,1.9-2.6ZM673.7,13.2h-34.2l17.1,52.4,17.1-52.4Z" />
+    </clipPath>
+    <linearGradient id="_Безымянный_градиент_155" data-name="Безымянный градиент 155" x1="656.6" y1="13.9" x2="656.6" y2="44.9" gradientUnits="userSpaceOnUse">
+      <stop offset=".2" stop-color="#871813" />
+      <stop offset=".2" stop-color="#8f1815" />
+      <stop offset=".4" stop-color="#9e1a1a" />
+      <stop offset=".5" stop-color="#931816" />
+      <stop offset=".7" stop-color="#77140c" />
+      <stop offset=".8" stop-color="#611105" />
+    </linearGradient>
+    <clipPath id="clippath-41">
+      <path class="st0" d="M608.9,76.1v-34.3c0-1.3,1.3-2.3,2.6-1.9l58.3,19-58.3,19c-1.3.4-2.6-.5-2.6-1.9ZM610.9,41.9v17.1s0,17.1,0,17.1l52.4-17.1-52.4-17.1Z" />
+    </clipPath>
+    <linearGradient id="_Безымянный_градиент_1551" data-name="Безымянный градиент 155" x1="2729.2" y1="4605.5" x2="2729.2" y2="4636.5" gradientTransform="translate(-3993.9 2788.2) rotate(-90)" xlink:href="#_Безымянный_градиент_155" />
+    <clipPath id="clippath-42">
+      <path class="st0" d="M673.8,106.7h-34.3c-1.3,0-2.3-1.3-1.9-2.6l19-58.3,19,58.3c.4,1.3-.5,2.6-1.9,2.6ZM639.5,104.7h17.1s17.1,0,17.1,0l-17.1-52.4-17.1,52.4Z" />
+    </clipPath>
+    <linearGradient id="_Безымянный_градиент_1552" data-name="Безымянный градиент 155" x1="-1862.4" y1="6678.1" x2="-1862.4" y2="6709.1" gradientTransform="translate(-1205.7 6782.1) rotate(-180)" xlink:href="#_Безымянный_градиент_155" />
+    <clipPath id="clippath-43">
+      <path class="st0" d="M704.3,41.8v34.3c0,1.3-1.3,2.3-2.6,1.9l-58.3-19,58.3-19c1.3-.4,2.6.5,2.6,1.9ZM702.3,76v-17.1s0-17.1,0-17.1l-52.4,17.1,52.4,17.1Z" />
+    </clipPath>
+    <linearGradient id="_Безымянный_градиент_1553" data-name="Безымянный градиент 155" x1="-3935" y1="2086.5" x2="-3935" y2="2117.5" gradientTransform="translate(2788.2 3993.9) rotate(90)" xlink:href="#_Безымянный_градиент_155" />
+    <linearGradient id="_Безымянный_градиент_115" data-name="Безымянный градиент 115" x1="642.5" y1="42.6" x2="670.7" y2="75.5" gradientUnits="userSpaceOnUse">
+      <stop offset=".2" stop-color="#25265b" />
+      <stop offset=".3" stop-color="#174b7c" />
+      <stop offset=".4" stop-color="#09719d" />
+      <stop offset=".5" stop-color="#0480aa" />
+      <stop offset=".6" stop-color="#0775a0" />
+      <stop offset=".7" stop-color="#125987" />
+      <stop offset=".8" stop-color="#232b5f" />
+      <stop offset=".8" stop-color="#25265b" />
+    </linearGradient>
+    <linearGradient id="_Безымянный_градиент_69" data-name="Безымянный градиент 69" x1="754.9" y1="88.8" x2="757.1" y2="85.5" gradientTransform="translate(-85.8 -4.4) rotate(-1.2)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ce9b46" stop-opacity="1" />
+      <stop offset=".8" stop-color="#f7eee1" stop-opacity="1" />
+      <stop offset=".8" stop-color="#f4e8d7" stop-opacity="1" />
+      <stop offset=".8" stop-color="#eddabd" stop-opacity="1" />
+      <stop offset=".9" stop-color="#e2c392" stop-opacity="1" />
+      <stop offset="1" stop-color="#d2a457" stop-opacity="1" />
+      <stop offset="1" stop-color="#ce9b46" stop-opacity="1" />
+    </linearGradient>
+    <linearGradient id="_Безымянный_градиент_691" data-name="Безымянный градиент 69" x1="752.4" y1="91.3" x2="754.4" y2="88" xlink:href="#_Безымянный_градиент_69" />
+    <linearGradient id="_Безымянный_градиент_692" data-name="Безымянный градиент 69" x1="753.4" y1="92.2" x2="757.1" y2="88.8" xlink:href="#_Безымянный_градиент_69" />
+    <linearGradient id="_Безымянный_градиент_693" data-name="Безымянный градиент 69" x1="749.2" y1="93.5" x2="752.3" y2="90.8" xlink:href="#_Безымянный_градиент_69" />
+    <linearGradient id="_Безымянный_градиент_694" data-name="Безымянный градиент 69" x1="750.4" y1="94.3" x2="754" y2="93" xlink:href="#_Безымянный_градиент_69" />
+    <linearGradient id="_Безымянный_градиент_695" data-name="Безымянный градиент 69" x1="744.8" y1="96.4" x2="749.6" y2="96.5" xlink:href="#_Безымянный_градиент_69" />
+    <linearGradient id="_Безымянный_градиент_696" data-name="Безымянный градиент 69" x1="745.8" y1="95.1" x2="749.5" y2="92.5" xlink:href="#_Безымянный_градиент_69" />
+    <linearGradient id="_Безымянный_градиент_697" data-name="Безымянный градиент 69" x1="748" y1="95.5" x2="752.5" y2="94.8" xlink:href="#_Безымянный_градиент_69" />
+    <linearGradient id="_Безымянный_градиент_698" data-name="Безымянный градиент 69" x1="741" y1="95.9" x2="745.7" y2="94.1" xlink:href="#_Безымянный_градиент_69" />
+    <linearGradient id="_Безымянный_градиент_699" data-name="Безымянный градиент 69" x1="740.7" y1="96.3" x2="745.6" y2="97.6" xlink:href="#_Безымянный_градиент_69" />
+    <linearGradient id="_Безымянный_градиент_100" data-name="Безымянный градиент 100" x1="742" y1="99.2" x2="758.1" y2="86.6" gradientTransform="translate(-85.8 -4.4) rotate(-1.2)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#b58218" />
+      <stop offset="0" stop-color="#ba8a27" />
+      <stop offset=".2" stop-color="#c8a14e" />
+      <stop offset=".4" stop-color="#dfc68e" />
+      <stop offset=".6" stop-color="#f2e5c2" />
+      <stop offset=".6" stop-color="#ebdbb2" stop-opacity="1" />
+      <stop offset=".7" stop-color="#dac38b" stop-opacity="1" />
+      <stop offset=".8" stop-color="#bf9b4c" stop-opacity="1" />
+      <stop offset=".9" stop-color="#a97c1a" stop-opacity="1" />
+    </linearGradient>
+    <linearGradient id="_Безымянный_градиент_6910" data-name="Безымянный градиент 69" x1="-1767.5" y1="38.1" x2="-1765.2" y2="34.7" gradientTransform="translate(-1124 -4.4) rotate(-178.8) scale(1 -1)" xlink:href="#_Безымянный_градиент_69" />
+    <linearGradient id="_Безымянный_градиент_6911" data-name="Безымянный градиент 69" x1="-1770" y1="40.6" x2="-1768" y2="37.3" gradientTransform="translate(-1124 -4.4) rotate(-178.8) scale(1 -1)" xlink:href="#_Безымянный_градиент_69" />
+    <linearGradient id="_Безымянный_градиент_6912" data-name="Безымянный градиент 69" x1="-1768.9" y1="41.5" x2="-1765.3" y2="38.1" gradientTransform="translate(-1124 -4.4) rotate(-178.8) scale(1 -1)" xlink:href="#_Безымянный_градиент_69" />
+    <linearGradient id="_Безымянный_градиент_6913" data-name="Безымянный градиент 69" x1="-1773.1" y1="42.7" x2="-1770.1" y2="40.1" gradientTransform="translate(-1124 -4.4) rotate(-178.8) scale(1 -1)" xlink:href="#_Безымянный_градиент_69" />
+    <linearGradient id="_Безымянный_градиент_6914" data-name="Безымянный градиент 69" x1="-1771.9" y1="43.5" x2="-1768.4" y2="42.3" gradientTransform="translate(-1124 -4.4) rotate(-178.8) scale(1 -1)" xlink:href="#_Безымянный_градиент_69" />
+    <linearGradient id="_Безымянный_градиент_6915" data-name="Безымянный градиент 69" x1="-1777.5" y1="45.7" x2="-1772.8" y2="45.7" gradientTransform="translate(-1124 -4.4) rotate(-178.8) scale(1 -1)" xlink:href="#_Безымянный_градиент_69" />
+    <linearGradient id="_Безымянный_градиент_6916" data-name="Безымянный градиент 69" x1="-1776.5" y1="44.3" x2="-1772.9" y2="41.8" gradientTransform="translate(-1124 -4.4) rotate(-178.8) scale(1 -1)" xlink:href="#_Безымянный_градиент_69" />
+    <linearGradient id="_Безымянный_градиент_6917" data-name="Безымянный градиент 69" x1="-1774.4" y1="44.7" x2="-1769.8" y2="44.1" gradientTransform="translate(-1124 -4.4) rotate(-178.8) scale(1 -1)" xlink:href="#_Безымянный_градиент_69" />
+    <linearGradient id="_Безымянный_градиент_6918" data-name="Безымянный градиент 69" x1="-1781.4" y1="45.2" x2="-1776.6" y2="43.4" gradientTransform="translate(-1124 -4.4) rotate(-178.8) scale(1 -1)" xlink:href="#_Безымянный_градиент_69" />
+    <linearGradient id="_Безымянный_градиент_6919" data-name="Безымянный градиент 69" x1="-1781.7" y1="45.6" x2="-1776.8" y2="46.9" gradientTransform="translate(-1124 -4.4) rotate(-178.8) scale(1 -1)" xlink:href="#_Безымянный_градиент_69" />
+    <linearGradient id="_Безымянный_градиент_1001" data-name="Безымянный градиент 100" x1="-1780.3" y1="48.5" x2="-1764.3" y2="35.9" gradientTransform="translate(-1124 -4.4) rotate(-178.8) scale(1 -1)" xlink:href="#_Безымянный_градиент_100" />
+  </defs>
+  <g class="st34">
+    <g id="Layer_1">
+      <g>
+        <path class="st19" d="M155.7,61c-17.9,6.2-32.2,23.4-35.5,44.9-.1.8.4,1.4,1.2,1.4h14.4c4.9,0,9.2-3.4,10.4-8.1l9.5-38.1Z" />
+        <path class="st19" d="M66.8,105.6c-.3.8.2,1.7,1.1,1.7h29.8c.9,0,1.7-.6,1.9-1.4,7.5-25.3,26.8-45.5,56.4-51.6.9-.2,1.6-.8,1.8-1.7l1.7-6.8c-38,1.8-75.8,20.7-92.8,59.8" />
+        <path class="st19" d="M165.4,22.1l1.5-5.8H40.1c-5.6,0-10.4,3.8-11.7,9.2l-5.4,21.8c-.4,1.5,1.1,2.8,2.6,2.1,37.7-16.6,85.7-25.3,137.6-25.5,1.1,0,2-.7,2.3-1.8" />
+        <path class="st19" d="M15.1,78.7l-4.7,19c-1.2,4.9,2.5,9.6,7.5,9.6h22.4c1,0,2-.6,2.4-1.5,18.9-38.7,58-64.1,116.8-66.8,1.1,0,1.9-.8,2.2-1.8l1.6-6.4c-62.4.7-108.5,15.7-145.4,43.8-1.3,1-2.3,2.5-2.7,4.1" />
+        </g>
+      <g>
+        <g>
+          <g>
+            <g class="st104">
+              </g>
+            <g class="st69">
+              </g>
+            <g class="st72">
+              </g>
+            <g class="st70">
+              </g>
+            <g class="st71">
+              </g>
+          </g>
+          <g>
+            <g class="st77">
+              </g>
+            <g class="st74">
+              </g>
+            <g class="st73">
+              </g>
+            <g class="st76">
+              </g>
+            <g class="st75">
+              </g>
+          </g>
+        </g>
+        <g>
+          <g>
+            <g class="st40">
+              </g>
+            <g class="st37">
+              </g>
+            <g class="st44">
+              </g>
+            <g class="st42">
+              </g>
+            <g class="st43">
+              </g>
+          </g>
+          <g>
+            <g class="st41">
+              </g>
+            <g class="st38">
+              </g>
+            <g class="st35">
+              </g>
+            <g class="st39">
+              </g>
+            <g class="st36">
+              </g>
+          </g>
+        </g>
+        <g>
+          <g>
+            <g class="st59">
+              </g>
+            <g class="st60">
+              </g>
+            <g class="st61">
+              </g>
+            <g class="st62">
+              </g>
+            <g class="st63">
+              </g>
+          </g>
+          <g>
+            <g class="st64">
+              </g>
+            <g class="st57">
+              </g>
+            <g class="st55">
+              </g>
+            <g class="st58">
+              </g>
+            <g class="st56">
+              </g>
+          </g>
+        </g>
+        <g>
+          <g>
+            <g class="st51">
+              </g>
+            <g class="st45">
+              </g>
+            <g class="st46">
+              </g>
+            <g class="st47">
+              </g>
+            <g class="st48">
+              </g>
+          </g>
+          <g>
+            <g class="st49">
+              </g>
+            <g class="st52">
+              </g>
+            <g class="st53">
+              </g>
+            <g class="st54">
+              </g>
+            <g class="st50">
+              </g>
+          </g>
+        </g>
+        <g>
+          </g>
+        <g>
+          </g>
+        <g>
+          <g class="st68">
+            </g>
+          <g>
+            </g>
+          <g class="st99">
+            </g>
+          </g>
+        <g>
+          <g class="st65">
+            </g>
+          <g>
+            </g>
+          <g class="st99">
+            </g>
+          </g>
+        <g>
+          <g class="st66">
+            </g>
+          <g>
+            </g>
+          <g class="st99">
+            </g>
+          </g>
+        <g>
+          <g class="st67">
+            </g>
+          <g>
+            </g>
+          <g class="st99">
+            </g>
+          </g>
+        <g>
+          <g>
+            </g>
+        </g>
+        <g>
+          <g>
+            </g>
+          </g>
+        <g>
+          <g>
+            </g>
+          </g>
+        <g>
+          </g>
+        </g>
+    </g>
+  </g>
+</svg></mask></defs><rect x="0" y="0" width="100" height="100" fill="#ffffff" mask="url(#g2-src-alpha)" /></svg></svg>

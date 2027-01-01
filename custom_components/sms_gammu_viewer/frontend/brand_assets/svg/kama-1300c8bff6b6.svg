@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#00a9e0" /><defs><mask id="trace-dec-preview-ink" maskUnits="userSpaceOnUse" style="mask-type:alpha"><svg width="61.168142" height="61.168142" viewBox="0 0 100 100" fill="none" x="1.1769912" y="1.5752212">
+<path d="M48.6681 27H21.043L18.3779 42.1212H46.0126L48.6681 27ZM75.6055 64.1678L66.827 49.7917L87.9088 27H61.6688L46.0126 46.4675H17.5946L16.3051 53.7654H44.6466L54.7625 72.5452H80.9113L75.6055 64.1678ZM13 72.5547H40.6347L43.1756 58.1213H15.5409L13 72.5547Z" fill="#00A9E0" />
+</svg></mask></defs><rect x="0" y="0" width="64" height="64" fill="#ffffff" mask="url(#trace-dec-preview-ink)" /></svg>

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:ns1="http://www.inkscape.org/namespaces/inkscape" xmlns:ns2="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" xmlns:ns4="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" viewBox="0 0 512 512"><rect width="512" height="512" fill="#008c98" /><svg viewBox="0 0 600 600" x="14.28465589" y="15.38592015" width="491.75967504" height="491.75967504"><defs><mask id="g1polish_single_ink" maskUnits="userSpaceOnUse" x="0" y="0" width="600" height="600" style="mask-type:alpha"><svg width="600" height="600" viewBox="0 0 52.916665 52.916668" version="1.1" id="svg8" ns1:version="1.0.2 (e86c870879, 2021-01-15)" ns2:docname="logo_udsu_3.svg" x="0" y="0">
+  <defs id="defs2" />
+  <ns2:namedview id="base" pagecolor="#ffffff" bordercolor="#666666" borderopacity="1.0" ns1:pageopacity="0.0" ns1:pageshadow="2" ns1:zoom="1.979899" ns1:cx="58.800661" ns1:cy="77.279973" ns1:document-units="px" ns1:current-layer="layer1" ns1:document-rotation="0" showgrid="false" units="px" ns1:snap-object-midpoints="true" ns1:snap-page="true" ns1:window-width="1920" ns1:window-height="1017" ns1:window-x="1912" ns1:window-y="-8" ns1:window-maximized="1" />
+  <metadata id="metadata5">
+    <rdf:RDF>
+      <ns4:Work rdf:about="">
+        <dc:format>image/svg+xml</dc:format>
+        <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage" />
+        <dc:title />
+      </ns4:Work>
+    </rdf:RDF>
+  </metadata>
+  <g ns1:label="Слой 1" ns1:groupmode="layer" id="layer1">
+    <path d="m 41.117733,17.951394 -3.666659,5.188208 H 33.692651 L 14.742797,42.312931 H 7.6800558 l -0.0048,-0.156183 24.4097302,-24.205354 z m -30.48403,-7.256231 v 0 h 7.685963 V 20.993775 L 28.690107,10.603733 h 17.608739 l -3.220904,4.569095 H 30.837828 L 13.135232,33.353603 V 15.803302 H 6.6185458 l -0.0072,-0.296559 z" style="fill:#008c98;fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:0.221702" id="path843" />
+  </g>
+</svg></mask></defs><rect width="600" height="600" fill="#fff" mask="url(#g1polish_single_ink)" /></svg></svg>

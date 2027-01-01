@@ -1,0 +1,5 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400"><rect width="400" height="400" fill="#faaf40" /><svg viewBox="0 0 100 100" x="79.6415" y="79.3391" width="241.9266" height="241.9266"><defs><mask id="g6AlphaMask" maskUnits="userSpaceOnUse" x="0.0" y="0.0" width="100.0" height="100.0" style="mask-type:alpha"><svg viewBox="0 0 100 100" width="100.0" height="100.0" x="0.0" y="0.0"><svg width="100" height="100" viewBox="0.0 0.0 143.0 143.0" fill="none" x="0" y="0">
+<path d="M7 55.5V135.504H84C101.5 135.504 110.5 123 111 112V31H33.5C14 31 7 47 7 55.5Z" stroke="#FAAF40" stroke-width="14" />
+<path d="M31 31.5V111.504H108C125.5 111.504 134.5 99 135 88V7H57.5C38 7 31 23 31 31.5Z" stroke="#FAAF40" stroke-width="14" />
+</svg></svg></mask></defs><rect x="0.0" y="0.0" width="100.0" height="100.0" fill="#ffffff" mask="url(#g6AlphaMask)" /></svg></svg>

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000"><rect width="1000" height="1000" fill="#C92535"/><g transform="translate(500 500) scale(0.91) translate(-500 -500)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="1000.000000" height="1000.000000" x="0.000000" y="0.000000"><svg viewBox="0 0 32 32" width="70" height="70" x="15" y="15">
+  <defs>
+    <filter id="recolor-ink">
+      <feFlood flood-color="white" result="ink" />
+      <feComposite in="ink" in2="SourceAlpha" operator="in" />
+    </filter>
+  </defs>
+  <g filter="url(#recolor-ink)">
+    <svg width="110.204082" height="31.224490" viewBox="3812.000000 1875.740000 122.000000 34.516751" fill="none" x="1.000000" y="0.387755">
+      <defs />
+      <g id="Ð»Ð¾Ð³Ð¾ Ð®Ð²ÐµÐ½ÐºÐ¾">
+        <g id="Group_17">
+          <path id="Vector_472" d="M3832.39 1910.13C3832.39 1910.13 3812 1912.41 3812 1897.63V1881.31C3812 1877.18 3814.8 1875.74 3817.5 1875.74C3820.2 1875.74 3823 1877.18 3823 1881.31V1900.52C3823 1910.96 3832.39 1910.13 3832.39 1910.13" fill="#040000" />
+          <path id="Vector_473" d="M3845.02 1898.18C3845.02 1909.68 3829.11 1906.77 3829.11 1906.77C3831.81 1906.77 3834 1904.56 3834 1901.83L3834.02 1898.18V1881.32C3834.02 1877.19 3836.82 1875.75 3839.53 1875.75C3842.23 1875.75 3845.03 1877.19 3845.03 1881.32V1898.18H3845.02Z" fill="#040000" />
+        </g>
+      </g>
+    </svg>
+  </g>
+</svg></svg></g></svg>

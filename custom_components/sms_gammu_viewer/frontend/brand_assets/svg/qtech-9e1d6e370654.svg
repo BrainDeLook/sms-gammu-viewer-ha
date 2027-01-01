@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="0" y="0" width="100" height="100" fill="#cc2939" /><svg viewBox="0 0 100 100" x="7.184246508362875" y="7.184246508362875" width="85.63150698327425" height="85.63150698327425"><rect x="0" y="0" width="100" height="100" fill="#cc2939" /><svg viewBox="0 0 100 100" x="0" y="0" width="100" height="100"><defs><mask id="g2-src-alpha" x="0" y="0" width="100" height="100" maskUnits="userSpaceOnUse" style="mask-type:alpha"><svg width="100" height="100" viewBox="0 0 192 192" x="0" y="0"><svg id="_Слой_1" data-name="Слой_1" viewBox="0 0 119 118.68" width="192" height="192" x="0" y="0">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: #cc2939;
+        fill-rule: evenodd;
+      }
+    </style>
+  </defs>
+  <path class="cls-1" d="M79.78,91.49c-5.9,3.69-12.81,5.84-20.26,5.84-21.06,0-38.12-17.01-38.12-37.96S38.47,21.35,59.53,21.35s38.07,17.01,38.07,38.01c0,7.38-2.1,14.27-5.75,20.1l15.41,15.36c7.4-9.93,11.75-22.2,11.75-35.47C119,26.59,92.39,0,59.53,0S0,26.59,0,59.36s26.66,59.31,59.53,59.31c13.36,0,25.71-4.39,35.61-11.82l-15.36-15.36Z" />
+  <path class="cls-1" d="M80.93,59.36c0,11.77-9.6,21.35-21.41,21.35s-21.46-9.58-21.46-21.35,9.6-21.4,21.46-21.4,21.41,9.58,21.41,21.4h0Z" />
+</svg></svg></mask></defs><rect x="0" y="0" width="100" height="100" fill="#ffffff" mask="url(#g2-src-alpha)" /></svg></svg></svg>

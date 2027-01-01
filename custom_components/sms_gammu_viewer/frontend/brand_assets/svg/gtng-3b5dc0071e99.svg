@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><rect width="512" height="512" style="fill:#e31937"/><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" x="17.399275236649004" y="17.399275236649004" width="477.201449526702" height="477.201449526702"><rect x="0" y="0" width="100" height="100" fill="#e31937" /><svg viewBox="0 0 70.819464 70.819464" x="14.748347" y="14.432189" width="70.819464" height="70.819464"><defs><mask id="g2-src-alpha" x="0" y="0" width="70.819464" height="70.819464" maskUnits="userSpaceOnUse" style="mask-type:alpha"><svg viewBox="1.4 10.1 35 35" fill-rule="evenodd" clip-rule="evenodd" x="0" y="0" width="70.819464" height="70.819464"><defs>
+  <style type="text/css">
+   
+    .str0 {stroke:black;stroke-width:0.9;stroke-miterlimit:22.9256}
+    .fil0 {fill:none}
+    .fil1 {fill:black}
+    .fil3 {fill:#E31937}
+    .fil2 {fill:black;fill-rule:nonzero}
+   
+  </style>
+ </defs>
+ <g><path class="fil3" d="M35.16 43.96l0.01 -32.56 -5.37 0 0 28.33c-3.65,0 -7.31,0 -10.97,0l0 4.22 16.33 0.01z" />
+   <polygon class="fil3" points="28.31,17.08 9.32,17.08 9.32,21.91 15.94,21.91 15.94,27.58 21.63,27.59 21.63,21.91 21.7,21.91 21.7,21.91 21.7,21.91 28.31,21.91 " />
+   <polygon class="fil3" points="15.94,34.05 15.94,38.21 21.69,38.21 21.69,34.05 " />
+   <polygon class="fil3" points="9.32,23.43 9.32,38.21 14.38,38.21 14.38,33.23 23.25,33.23 23.25,38.22 28.32,38.22 28.32,23.47 23.25,23.47 23.25,28.4 14.38,28.4 14.38,23.43 " />
+   <path class="fil3" d="M18.85 11.4l-2.9 0 0 0 -13.42 0 -0.01 32.56 5.32 0c0,-9.5 0,-18.94 0,-28.44l8.01 0 0 0 3 0 0 -4.12z" />
+   <polygon class="fil3" points="24.15,13.46 19.95,11.4 19.95,15.53 " />
+   <polygon class="fil3" points="13.53,41.83 9.33,39.73 9.33,43.94 " />
+   <polygon class="fil3" points="24.11,13.47 28.31,15.53 28.31,11.39 " />
+   <polygon class="fil3" points="13.5,41.84 17.69,43.93 17.69,39.73 " />
+  </g></svg></mask></defs><rect x="0" y="0" width="70.819464" height="70.819464" fill="#ffffff" mask="url(#g2-src-alpha)" /></svg></svg></svg>
