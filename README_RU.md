@@ -340,13 +340,14 @@ SMS Gammu Viewer → Настроить → Общие настройки → П
 
 ## Благодарности и источники вдохновения
 
-Проект опирается на наработки нескольких открытых репозиториев:
+Спасибо авторам и участникам этих проектов за их работу и идеи.
 
 - **[Gammu](https://wammu.eu/gammu/)** и **python-gammu** — низкоуровневое общение с модемом в SMS Modem Gateway. Сборку частей, хранение и доставку реализует наш собственный шлюз, а не `gammu.LinkSMS`.
 - **[Daring-Designs/meshtastic-ui-ha](https://github.com/Daring-Designs/meshtastic-ui-ha)** — архитектура нативной панели в сайдбаре HA (регистрация кастомной панели через `async_register_built_in_panel`, раздача статических файлов) взята по образцу этого проекта.
 - **[black-roland/homeassistant-gsm-call](https://github.com/black-roland/homeassistant-gsm-call)** — оригинальная логика дозвона по AT-командам (последовательность AT-команд, опрос `AT+CLCC` для отслеживания статуса звонка, параметры serial-подключения), на которой основан функционал звонков в этой интеграции. Вся заслуга в подборе рабочего подхода к дозвону через GSM-модемы принадлежит этому проекту.
 - **[frenck/home-assistant-doom](https://github.com/frenck/home-assistant-doom)** — приём встраивания Lovelace-карточки прямо внутрь интеграции (глобальная регистрация frontend JS через `add_extra_js_url`, тем же способом что раздаются статические файлы панели) взят по образцу этого проекта.
 - **[C3H3-AI/hacs-vision](https://github.com/C3H3-AI/hacs-vision)** — подход к отображению динамического badge в сайдбаре через авторизованное WebSocket-соединение Home Assistant.
+- **[Trace Logos](https://trace-logos.ru/)** — спасибо [@arturablyazov5-glitch](https://github.com/arturablyazov5-glitch) и участникам проекта за поддержку [каталога и SVG-файлов](https://github.com/arturablyazov5-glitch/trace-logos), которые входят в SMS Gammu Viewer и используются для аватаров отправителей. Права на логотипы и товарные знаки принадлежат их владельцам.
 
 ---
 

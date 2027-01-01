@@ -340,13 +340,14 @@ by default.
 
 ## Credits & Inspiration
 
-This project builds on the work of several open-source projects:
+Thanks to the people behind these projects for their work and inspiration.
 
 - **[Gammu](https://wammu.eu/gammu/)** and **python-gammu** — low-level modem communication used by SMS Modem Gateway. Multipart assembly, persistence and delivery are implemented by the companion gateway rather than delegated to `gammu.LinkSMS`.
 - **[Daring-Designs/meshtastic-ui-ha](https://github.com/Daring-Designs/meshtastic-ui-ha)** — the native HA sidebar panel architecture (custom panel registration via `async_register_built_in_panel`, static path serving) was modeled after this project.
 - **[black-roland/homeassistant-gsm-call](https://github.com/black-roland/homeassistant-gsm-call)** — the original voice call dialing logic (AT command sequences, `AT+CLCC` polling for call state, serial connection parameters) that this integration's call feature is closely based on. All credit for figuring out the working AT dialing approach for GSM modems goes to this project.
 - **[frenck/home-assistant-doom](https://github.com/frenck/home-assistant-doom)** — the technique for bundling a Lovelace dashboard card directly inside an integration (registering frontend JS globally via `add_extra_js_url`, the same way static assets are served for the sidebar panel) is based on this project's approach.
 - **[C3H3-AI/hacs-vision](https://github.com/C3H3-AI/hacs-vision)** — the authenticated Home Assistant WebSocket approach used for a dynamic sidebar badge.
+- **[Trace Logos](https://trace-logos.ru/)** — thanks to [@arturablyazov5-glitch](https://github.com/arturablyazov5-glitch) and the project contributors for maintaining the [catalog and SVG files](https://github.com/arturablyazov5-glitch/trace-logos) bundled with SMS Gammu Viewer for sender avatars. Logos and trademarks belong to their respective owners.
 
 ---
 
