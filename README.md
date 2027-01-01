@@ -30,6 +30,7 @@ After installation, an **SMS** tab appears in the sidebar. Messages are stored i
 - 🔕 **Mute** contacts — disable notifications per contact
 - 📌 **Pinned messages** — pin one or more messages, jump between pins, or open the pinned-only view
 - 🗂️ **Chat folders** — custom folders plus automatic People/Brands folders
+- 🏷️ **[Brand logos](#brand-logos)** — a built-in Trace Logos catalog with monthly updates
 - 👆 **Long press** (mobile) / **right click** (desktop) — copy, pin, delete and manage folders
 - 👈 **Swipe actions** (mobile) — swipe left: mute/delete, swipe right: mark read/pin
 - 📞 **Outgoing voice calls** via AT interface
@@ -104,6 +105,14 @@ On older Home Assistant versions, find **SMS Gammu Viewer** in the default **HAC
 - **Delete a whole conversation** — tap the trash icon in the chat header
 - **Change language** — tap the 🌐 icon in the header
 - **View modem status** — tap the 📱 icon in the header
+
+### Brand logos
+
+To show or hide logos, open the integration settings → **Interface** → **Use organization logos for sender avatars**. The integration includes the catalog and SVG files, so Home Assistant can display them without connecting to GitHub or the Trace Logos website.
+
+Starting with version 3.27.0, [Sync Trace Logos](https://github.com/BrainDeLook/sms-gammu-viewer-ha/actions/workflows/sync-trace-logos.yml) reads the catalog and SVGs directly from the [Trace Logos repository](https://github.com/arturablyazov5-glitch/trace-logos). On the first day of each month, GitHub Actions compares Git file hashes and downloads only new or changed SVGs, including updates under existing filenames. It verifies the hash and validates the contents of each download before including it.
+
+When the catalog changes, GitHub Actions publishes a new stable release. Update SMS Gammu Viewer through HACS to get the latest logos.
 
 ---
 
