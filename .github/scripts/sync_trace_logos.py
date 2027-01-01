@@ -2,25 +2,28 @@
 """Synchronize the bundled Trace Logos SVG catalog.
 
 With --source, imports an existing export created from logos.json and its
-manifest. Without --source, downloads the current public catalog and SVGs.
+manifest. Otherwise read a single immutable GitHub snapshot.
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
+import os
 import re
-import shutil
 import sys
 import time
 from pathlib import Path
-from urllib.parse import quote, urljoin, urlparse, urlunparse
+from urllib.parse import quote, unquote, urljoin, urlparse, urlunparse
 from urllib.request import Request, urlopen
 from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / "custom_components" / "sms_gammu_viewer" / "frontend" / "brand_assets"
-CATALOG_URL = "https://trace-logos.ru/logos.json"
+REPO = "arturablyazov5-glitch/trace-logos"
+API = f"https://api.github.com/repos/{REPO}"
+# Keep historical URL keys and local paths stable for existing brand overrides.
+URL_BASE = "https://trace-logos.ru/logos.json"
 STATIC_PREFIX = "/sms-viewer/frontend/brand_assets/"
 # A few detailed logos (for example Google Maps) are several MiB. Keep a
 # generous per-file limit while still rejecting accidental HTML/archives.
@@ -33,6 +36,8 @@ def fetch(url: str) -> bytes:
     for attempt in range(3):
         try:
             request = Request(url, headers={"User-Agent": "sms-gammu-viewer-logo-sync/1.0"})
+            if url.startswith(API + "/") and (token := os.getenv("GH_TOKEN")):
+                request.add_unredirected_header("Authorization", f"Bearer {token}")
             with urlopen(request, timeout=45) as response:  # noqa: S310 - host checked by caller
                 return response.read()
         except Exception as error:  # network failures are transient during the monthly job
@@ -45,7 +50,7 @@ def fetch(url: str) -> bytes:
 def valid_url(value: object) -> str:
     if not value:
         return ""
-    url = urljoin(CATALOG_URL, str(value))
+    url = urljoin(URL_BASE, str(value))
     parsed = urlparse(url)
     if parsed.scheme != "https" or parsed.netloc != "trace-logos.ru":
         return ""
@@ -76,7 +81,18 @@ def filename_for(url: str) -> str:
     return f"svg/{stem}-{hashlib.sha256(url.encode()).hexdigest()[:12]}.svg"
 
 
-def load_source(source: Path | None) -> tuple[dict, dict[str, Path]]:
+def blob_id(data: bytes) -> str:
+    return hashlib.sha1(f"blob {len(data)}\0".encode() + data, usedforsecurity=False).hexdigest()
+
+
+def verified_file(base: str, path: str, expected: str) -> bytes:
+    data = fetch(base + quote(path))
+    if blob_id(data) != expected:
+        raise ValueError(f"Git blob mismatch for {path}")
+    return data
+
+
+def load_source(source: Path | None) -> tuple[dict, dict[str, Path], str, dict[str, str]]:
     if source:
         payload = json.loads((source / "logos.json").read_text(encoding="utf-8"))
         export = json.loads((source / "manifest.json").read_text(encoding="utf-8"))
@@ -85,8 +101,31 @@ def load_source(source: Path | None) -> tuple[dict, dict[str, Path]]:
             for item in export.get("files", [])
             if item.get("kind") == "svg" and item.get("source") and item.get("file")
         }
-        return payload, paths
-    return json.loads(fetch(CATALOG_URL)), {}
+        return payload, paths, "", {}
+
+    commit = json.loads(fetch(f"{API}/commits/main"))["sha"]
+    print(f"Trace Logos snapshot: {commit}", flush=True)
+    base = f"https://raw.githubusercontent.com/{REPO}/{commit}/"
+    # A recursive listing of the whole repository is truncated by GitHub.
+
+    def tree(ref: str) -> dict[str, str]:
+        result = json.loads(fetch(f"{API}/git/trees/{ref}"))
+        if result["truncated"]:
+            raise ValueError(f"Incomplete GitHub tree: {ref}")
+        return {entry["path"]: entry["sha"] for entry in result["tree"]}
+
+    root = tree(commit)
+    payload = json.loads(verified_file(base, "logos.json", root["logos.json"]))
+    assets = tree(root["assets"])
+    logos = tree(assets["logos"])
+    result = json.loads(fetch(f"{API}/git/trees/{logos['svgs']}?recursive=1"))
+    if result["truncated"]:
+        raise ValueError("Incomplete SVG tree")
+    blobs = {
+        "assets/logos/svgs/" + item["path"]: item["sha"]
+        for item in result["tree"] if item["type"] == "blob" and item["mode"] == "100644"
+    }
+    return payload, {}, base, blobs
 
 
 def old_catalog() -> dict:
@@ -97,33 +136,41 @@ def old_catalog() -> dict:
 
 
 def sync(source: Path | None) -> tuple[list[str], list[str]]:
-    payload, source_paths = load_source(source)
+    payload, source_paths, base, blobs = load_source(source)
     previous = old_catalog()
     previous_names = {str(item.get("name")) for item in previous.get("logos", [])}
-    previous_hashes = {
-        str(item.get("sourceUrl")): str(item.get("sha256"))
-        for item in previous.get("assets", [])
-    }
+    previous_assets = {item["sourceUrl"]: item for item in previous.get("assets", [])}
+    downloaded = 0
     OUTPUT.mkdir(parents=True, exist_ok=True)
     assets: dict[str, dict] = {}
 
     def materialize(value: object) -> tuple[str, str]:
+        nonlocal downloaded
         url = valid_url(value)
         if not url:
             return "", ""
         relative = filename_for(url)
+        if url in assets:
+            return STATIC_PREFIX + relative, relative
         destination = OUTPUT / relative
-        if url in source_paths:
-            data = source_paths[url].read_bytes()
-            validate_svg(data, url)
-        elif destination.exists():
-            data = destination.read_bytes()
+        cached = destination.read_bytes() if destination.exists() else None
+        if source:
+            data = source_paths[url].read_bytes() if url in source_paths else cached
+            if data is None:
+                raise ValueError(f"Missing export file for {url}")
             validate_svg(data, url)
         else:
-            data = fetch(url)
-            # Illustrator's literal SVG 1.1 declaration adds no drawing data.
-            # Never resolve a DTD or strip arbitrary declarations/internal subsets.
-            data = data.replace(SVG11_DTD, b"", 1)
+            path = unquote(urlparse(url).path[1:])
+            expected = blobs[path]
+            old = previous_assets.get(url, {})
+            # Normalized SVGs have distinct upstream and packaged hashes.
+            if cached is not None and (blob_id(cached) == expected or (
+                old.get("gitBlob") == expected and hashlib.sha256(cached).hexdigest() == old["sha256"]
+            )):
+                data = cached
+            else:
+                downloaded += 1
+                data = verified_file(base, path, expected).replace(SVG11_DTD, b"", 1)
             try:
                 validate_svg(data, url)
             except (ValueError, ElementTree.ParseError) as error:
@@ -131,9 +178,11 @@ def sync(source: Path | None) -> tuple[list[str], list[str]]:
                 return "", ""
         digest = hashlib.sha256(data).hexdigest()
         destination.parent.mkdir(parents=True, exist_ok=True)
-        if not destination.exists() or destination.read_bytes() != data:
+        if cached != data:
             destination.write_bytes(data)
         assets[url] = {"sourceUrl": url, "file": relative, "sha256": digest, "bytes": len(data)}
+        if not source and blob_id(data) != expected:
+            assets[url]["gitBlob"] = expected
         return STATIC_PREFIX + relative, relative
 
     logos = []
@@ -181,7 +230,7 @@ def sync(source: Path | None) -> tuple[list[str], list[str]]:
     if not logos:
         raise ValueError("No valid logos in source catalog")
     result = {
-        "source": CATALOG_URL,
+        "source": f"https://github.com/{REPO}/blob/main/logos.json",
         "updated": payload.get("updated", ""),
         "logos": logos,
         "assets": sorted(assets.values(), key=lambda item: item["sourceUrl"]),
@@ -191,8 +240,9 @@ def sync(source: Path | None) -> tuple[list[str], list[str]]:
     changed = sorted(
         Path(item["file"]).name
         for item in assets.values()
-        if previous_hashes.get(item["sourceUrl"]) not in (None, item["sha256"])
+        if previous_assets.get(item["sourceUrl"], {}).get("sha256") not in (None, item["sha256"])
     )
+    print(f"SVGs: {len(assets)}, downloads: {downloaded}, changed: {len(changed)}")
     return added, changed
 
 

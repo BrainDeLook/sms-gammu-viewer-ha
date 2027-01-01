@@ -16,18 +16,20 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
 
       - name: Synchronize catalog
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: python .github/scripts/sync_trace_logos.py --bump-minor --notes-file "$RUNNER_TEMP/trace-logos-notes.md"
 
       - name: Publish integration update
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if git diff --quiet; then
+          if git diff --quiet -- custom_components/sms_gammu_viewer/manifest.json; then
             echo "Trace Logos catalog is already current"
             exit 0
           fi
@@ -37,5 +39,5 @@ jobs:
           git add custom_components/sms_gammu_viewer/frontend/brand_assets custom_components/sms_gammu_viewer/manifest.json
           git commit -m "Update bundled Trace Logos catalog to ${VERSION}"
           git tag "v${VERSION}"
-          git push origin HEAD:main "v${VERSION}"
+          git push --atomic origin HEAD:main "v${VERSION}"
           gh release create "v${VERSION}" --title "v${VERSION}" --notes-file "$RUNNER_TEMP/trace-logos-notes.md"

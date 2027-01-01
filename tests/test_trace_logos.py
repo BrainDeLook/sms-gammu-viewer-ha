@@ -21,8 +21,9 @@ class TraceLogosTests(unittest.TestCase):
             "severpress": sync.SVG11_DTD + b"<svg/>",
         }
         source = {"logos": [{"name": k, "svgUrl": prefix + k + ".svg"} for k in files]}
+        blobs = {f"assets/logos/svgs/{k}.svg": sync.blob_id(v) for k, v in files.items()}
         with tempfile.TemporaryDirectory() as tmp, patch.object(sync, "OUTPUT", Path(tmp)), \
-                patch.object(sync, "load_source", return_value=(source, {})), \
+                patch.object(sync, "load_source", return_value=(source, {}, "https://raw.githubusercontent.com/test/", blobs)), \
                 patch.object(sync, "fetch", side_effect=lambda url: files[Path(url).stem]):
             self.assertEqual(sync.sync(None), (["severpress"], []))
             catalog = json.loads((Path(tmp) / "catalog.json").read_text())
@@ -33,3 +34,32 @@ class TraceLogosTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 sync.sync(None)
             self.assertEqual(sync.old_catalog(), catalog)
+
+    def test_hash_refresh_and_cache(self):
+        path = "assets/logos/svgs/a b.svg"
+        base = "https://raw.githubusercontent.com/test/commit/"
+        source = {"logos": [{"name": "A", "svgUrl": "/" + path}]}
+        data = sync.SVG11_DTD + b"<svg/>"
+        blobs = {path: sync.blob_id(data)}
+        with tempfile.TemporaryDirectory() as tmp, patch.object(sync, "OUTPUT", Path(tmp)), \
+                patch.object(sync, "load_source", return_value=(source, {}, base, blobs)), \
+                patch.object(sync, "fetch", return_value=data) as fetch:
+            sync.sync(None)
+            sync.sync(None)
+            fetch.assert_called_once_with(base + path.replace(" ", "%20"))
+            file = sync.old_catalog()["assets"][0]["file"]
+            target = Path(tmp) / file
+            target.write_bytes(b"<svg>corrupt</svg>")
+            sync.sync(None)
+            self.assertEqual(target.read_bytes(), b"<svg/>")
+            updated = b"<svg>changed</svg>"
+            blobs[path] = sync.blob_id(updated)
+            with self.assertRaisesRegex(ValueError, "Git blob mismatch"):
+                sync.sync(None)
+            self.assertEqual(target.read_bytes(), b"<svg/>")
+            fetch.return_value = updated
+            self.assertEqual(sync.sync(None), ([], [target.name]))
+            self.assertEqual(target.read_bytes(), updated)
+            fetch.reset_mock()
+            sync.sync(None)
+            fetch.assert_not_called()
